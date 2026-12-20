@@ -97,7 +97,7 @@ class LumixUsbConnector(private val context: Context) {
 
         val connection = usbManager.openDevice(device)
             ?: throw PtpException("Could not open USB device. Check access permission.")
-        PtpLog.add("USB: device opened")
+        PtpLog.add("USB: opened ${device.deviceName}")
 
         // Интерфейс мог остаться занятым от предыдущей неудачной попытки.
         try {

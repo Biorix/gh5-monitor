@@ -5,10 +5,12 @@
 Use JDK 17, Android SDK platform 34 and build-tools 34.0.0. The repository includes Gradle 8.7's wrapper. Configure `ANDROID_HOME` or an ignored `local.properties` containing `sdk.dir=...`.
 
 ```sh
-./gradlew testDebugUnitTest assembleDebug
+./gradlew testDebugUnitTest :app:exportDebugApk
 ```
 
-Use `./gradlew.bat` in PowerShell. The debug APK is under `app/build/outputs/apk/debug/`. A normal `assembleRelease` produces an unsigned release build unless you configure your own signing. Do not commit keystores or passwords.
+Use `./gradlew.bat` in PowerShell. The exported debug APK is `app/build/distributions/gh5-monitor-<versionName>.apk`. It installs as **GH5 Monitor English**. A normal `assembleRelease` produces an unsigned release build unless you configure your own signing. Do not commit keystores or passwords.
+
+For each new APK version on `develop`, increment the last numeric component of `versionName` and increase Android's `versionCode` in `app/build.gradle.kts`. Start at `0.5.3.1-en`, then use `0.5.3.2-en`, `0.5.3.3-en`, and so on. Rebuilding an existing version keeps its version and filename.
 
 ## Source map
 

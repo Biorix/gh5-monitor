@@ -413,8 +413,9 @@ class PtpUsbTransport(
         var dataBytes = 0
         var responseCode = 0
         var phaseIncomplete = false
+        val isLiveview = opcode == LIVEVIEW_IMAGE_OPCODE
         try {
-            verboseTransactions = opcode != LIVEVIEW_IMAGE_OPCODE && opcode != 0x9108
+            verboseTransactions = !isLiveview && opcode != 0x9108
             var attempt = 0
             while (true) {
                 attempt++
@@ -424,7 +425,7 @@ class PtpUsbTransport(
                 writeCommand(opcode, tid, parameters, timeoutMs)
                 val dataStart = System.nanoTime()
                 writeNs += dataStart - writeStart
-                val first = waitBulkIn(tid, maxBytes, timeoutMs, readAttempts)
+                val first = waitBulkIn(tid, maxBytes, timeoutMs, readAttempts, retryImmediateFailures = isLiveview)
                 dataNs += System.nanoTime() - dataStart
                 dataBytes = first.payload.size
                 responseCode = first.code
@@ -441,7 +442,7 @@ class PtpUsbTransport(
                 }
 
                 val responseStart = System.nanoTime()
-                val second = waitBulkIn(tid, COMMAND_MAX_BYTES, timeoutMs, readAttempts)
+                val second = waitBulkIn(tid, COMMAND_MAX_BYTES, timeoutMs, readAttempts, retryImmediateFailures = isLiveview)
                 responseNs += System.nanoTime() - responseStart
                 responseCode = second.code
                 if (second.type != PtpContainerType.RESPONSE) {
@@ -450,7 +451,7 @@ class PtpUsbTransport(
                 phaseIncomplete = false
                 if (retryIfBusy(second.code, expected, attempt, opcode)) continue
 
-                if (opcode == LIVEVIEW_IMAGE_OPCODE && second.code == PtpResponseCode.OK) {
+                if (isLiveview && second.code == PtpResponseCode.OK) {
                     liveviewFrames++
                     if (liveviewFrames == 1) {
                         PtpLog.add("First live view frame: ${first.payload.size} bytes")
@@ -574,11 +575,12 @@ class PtpUsbTransport(
         maxBytes: Int,
         timeoutMs: Int,
         attempts: Int,
+        retryImmediateFailures: Boolean = false,
     ): PtpContainer {
         var mismatches = 0
         while (true) {
             ensureOpen()
-            val container = readContainer(maxBytes, timeoutMs, attempts)
+            val container = bulkReader.readContainer(maxBytes, timeoutMs, attempts, retryImmediateFailures)
 
             if (container.transactionId == expectedTid) {
                 if (verboseTransactions) {
@@ -619,15 +621,6 @@ class PtpUsbTransport(
             }
         }
     }
-
-    /**
-     * Читает один контейнер целиком.
-     *
-     * Запросы выровнены до размера пакета: невыровненный последний пакет
-     * может привести к ошибке передачи.
-     */
-    private fun readContainer(maxBytes: Int, timeoutMs: Int, attempts: Int): PtpContainer =
-        bulkReader.readContainer(maxBytes, timeoutMs, attempts)
 
     private fun ensureOpen() {
         if (closed) throw PtpException("USB connection closed")

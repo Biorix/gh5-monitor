@@ -49,6 +49,52 @@ class PtpBulkReaderTest {
         assertTrue(input.readContainer(32, 10, 1).isResponse)
     }
 
+    @Test fun immediateLiveViewReadFailuresCanRecoverMidContainer() {
+        val payload = byteArrayOf(3, 4, 5)
+        val bytes = packet(2, payload)
+        val delays = mutableListOf<Long>()
+        var reads = 0
+        val input = PtpBulkReader(512, { buffer, _, _ ->
+            when (++reads) {
+                1 -> bytes.copyInto(buffer, endIndex = 13).let { 13 }
+                2, 3 -> -1
+                4 -> bytes.copyInto(buffer, startIndex = 13).let { bytes.size - 13 }
+                else -> error("Unexpected read")
+            }
+        }, nanoTime = { 0L }, pause = { delays.add(it) })
+
+        assertArrayEquals(payload, input.readContainer(32, 2_000, 2, retryImmediateFailures = true).payload)
+        assertEquals(listOf(40L, 40L), delays)
+    }
+
+    @Test fun persistentLiveViewReadFailuresStillAbort() {
+        var reads = 0
+        var delays = 0
+        val input = PtpBulkReader(512, { _, _, _ -> reads++; -1 },
+            nanoTime = { 0L }, pause = { delays++ })
+
+        assertThrows(PtpTimeoutException::class.java) {
+            input.readContainer(32, 2_000, 2, retryImmediateFailures = true)
+        }
+        assertEquals(4, reads)
+        assertEquals(2, delays)
+    }
+
+    @Test fun fullReadTimeoutsUseTheOriginalAttemptBudget() {
+        var elapsed = 0L
+        var reads = 0
+        val input = PtpBulkReader(512, { _, _, timeout ->
+            elapsed += timeout * 1_000_000L
+            reads++
+            -1
+        }, nanoTime = { elapsed }, pause = { error("Unexpected delayed retry") })
+
+        assertThrows(PtpTimeoutException::class.java) {
+            input.readContainer(32, 2_000, 2, retryImmediateFailures = true)
+        }
+        assertEquals(2, reads)
+    }
+
     @Test(expected = PtpTimeoutException::class)
     fun anEndlessSequenceOfEmptyPacketsIsBounded() {
         reader(*Array(20) { byteArrayOf() }).readContainer(32, 10, 1)

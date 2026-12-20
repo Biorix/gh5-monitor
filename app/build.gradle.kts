@@ -12,12 +12,13 @@ android {
         applicationId = "com.lumixmonitor.gh5"
         minSdk = 26
         targetSdk = 34
-        versionCode = 27
-        versionName = "0.5.3-gh5"
+        versionCode = 29
+        versionName = "0.5.3.1-en"
     }
 
     buildTypes {
         debug {
+            applicationIdSuffix = ".english"
             isMinifyEnabled = false
         }
         release {
@@ -48,6 +49,14 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+}
+
+val debugApkVersion = android.defaultConfig.versionName
+tasks.register<Copy>("exportDebugApk") {
+    dependsOn("assembleDebug")
+    from(layout.buildDirectory.file("outputs/apk/debug/app-debug.apk"))
+    into(layout.buildDirectory.dir("distributions"))
+    rename { "gh5-monitor-$debugApkVersion.apk" }
 }
 
 dependencies {
