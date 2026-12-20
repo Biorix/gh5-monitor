@@ -96,16 +96,16 @@ private fun FieldMonitorBody(vm:MonitorViewModel){
     fun openSetting(kind:SettingKind){selectedSetting=kind;menu="value"}
 
     @Composable fun QuickTools(horizontal:Boolean,cellWidth:Dp,cellHeight:Dp=58.dp){
-        Rail("Пикинг","PK",tools.focusPeaking,horizontal=horizontal,cellWidth=cellWidth,cellHeight=cellHeight){vm.updateTools{it.copy(focusPeaking=!it.focusPeaking)}}
-        Rail("Зебра","Z",tools.zebra,horizontal=horizontal,cellWidth=cellWidth,cellHeight=cellHeight){vm.updateTools{it.copy(zebra=!it.zebra)}}
-        Rail("Трети","▦",tools.showThirds,horizontal=horizontal,cellWidth=cellWidth,cellHeight=cellHeight){vm.updateTools{it.copy(showThirds=!it.showThirds)}}
+        Rail("Peaking","PK",tools.focusPeaking,horizontal=horizontal,cellWidth=cellWidth,cellHeight=cellHeight){vm.updateTools{it.copy(focusPeaking=!it.focusPeaking)}}
+        Rail("Zebra","Z",tools.zebra,horizontal=horizontal,cellWidth=cellWidth,cellHeight=cellHeight){vm.updateTools{it.copy(zebra=!it.zebra)}}
+        Rail("Thirds","▦",tools.showThirds,horizontal=horizontal,cellWidth=cellWidth,cellHeight=cellHeight){vm.updateTools{it.copy(showThirds=!it.showThirds)}}
     }
     @Composable fun Setting(kind:SettingKind,label:String,value:String,horizontal:Boolean=false,width:Dp=80.dp,height:Dp=60.dp){
         Rail(label,value,horizontal=horizontal,cellWidth=width,cellHeight=height){openSetting(kind)}
     }
     val preview: @Composable ()->Unit = {
         Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){
-            if(frame==null)Text("Ожидание кадра…",color=Quiet) else CameraViewport(vm,frame,allowTouchAf=!clean,onTap={if(clean)clean=false},onLongPress={clean=!clean;menu=null})
+            if(frame==null)Text("Waiting for a frame…",color=Quiet) else CameraViewport(vm,frame,allowTouchAf=!clean,onTap={if(clean)clean=false},onLongPress={clean=!clean;menu=null})
             if((vm.cameraFocusAssist || vm.selectingAssist) && !clean && !vm.isDemo)AssistNavigator(vm.remoteControl,vm.previewQuarterTurns,Modifier.align(Alignment.BottomEnd).padding(6.dp).width(164.dp),showScale=true,scaleEnabled=vm.cameraFocusAssist)
         }
     }
@@ -114,7 +114,7 @@ private fun FieldMonitorBody(vm:MonitorViewModel){
     val actualRec=t.recording==true && android.os.SystemClock.elapsedRealtime()-t.observedAtMs<4500
     val connectionLabel=if(actualRec)"● REC" else if(vm.proxyRecording)"● MP4" else if(vm.isDemo)"DEMO" else "USB"
     val fps=Regex("([0-9.]+) FPS").find(vm.performanceText)?.groupValues?.get(1)?.let{"$it fps"} ?: "—"
-    val cameraStatus=((t.battery ?: vm.cameraBattery)?.let{"GH5 $it%"} ?: "GH5 —")+if(vm.neutralPreview)" · USB без LUT" else if(vm.displayCalibration.isAdjusted)" · V" else ""
+    val cameraStatus=((t.battery ?: vm.cameraBattery)?.let{"GH5 $it%"} ?: "GH5 —")+if(vm.neutralPreview)" · USB without LUT" else if(vm.displayCalibration.isAdjusted)" · V" else ""
     var captureNotice by remember{mutableStateOf(false)}
     LaunchedEffect(vm.captureFeedback){captureNotice=vm.captureFeedback.isNotEmpty();if(captureNotice){delay(4000);captureNotice=false}}
 
@@ -126,39 +126,39 @@ private fun FieldMonitorBody(vm:MonitorViewModel){
         else if(portrait){
             Column(Modifier.fillMaxSize()){
                 Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
-                    Rail("Меню","≡",active=menu!=null,horizontal=true,cellWidth=64.dp){menu=if(menu==null)"tools" else null}
+                    Rail("Menu","≡",active=menu!=null,horizontal=true,cellWidth=64.dp){menu=if(menu==null)"tools" else null}
                     Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){
                         Text("$connectionLabel · $fps",color=Accent,fontSize=12.sp)
                         Text(cameraStatus,color=Quiet,fontSize=10.sp)
                     }
-                    Rail("Чистый","↔",horizontal=true,cellWidth=64.dp){clean=true;menu=null}
+                    Rail("Clean","↔",horizontal=true,cellWidth=64.dp){clean=true;menu=null}
                 }
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){QuickTools(true,controlsWidth/3,54.dp)}
                 Box(Modifier.weight(1f).fillMaxWidth()){preview()}
                 if(scopeVisible)ScopePanel(vm.scopes,vm.scopeRaster,tools,Modifier.fillMaxWidth().height(156.dp),horizontal=true)
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                     Setting(SettingKind.ISO,"ISO",vm.observedSettings.iso,true,controlsWidth/5)
-                    Setting(SettingKind.SHUTTER,"Затвор",vm.observedSettings.shutter,true,controlsWidth/5)
-                    Setting(SettingKind.APERTURE,"Диафр.",vm.observedSettings.aperture,true,controlsWidth/5)
-                    Setting(SettingKind.WHITE_BALANCE,"ББ",compactWb(vm.settings.whiteBalance),true,controlsWidth/5)
+                    Setting(SettingKind.SHUTTER,"Shutter",vm.observedSettings.shutter,true,controlsWidth/5)
+                    Setting(SettingKind.APERTURE,"Aperture",vm.observedSettings.aperture,true,controlsWidth/5)
+                    Setting(SettingKind.WHITE_BALANCE,"WB",compactWb(vm.settings.whiteBalance),true,controlsWidth/5)
                     Setting(SettingKind.EXPOSURE,"EV",vm.settings.exposureComp,true,controlsWidth/5)
                 }
                 Row(Modifier.fillMaxWidth().height(88.dp).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically){
-                    Box(Modifier.weight(1f),contentAlignment=Alignment.Center){Rail("Лупа GH5",assistLabel,vm.cameraFocusAssist,horizontal=true,cellWidth=88.dp,enabled=!vm.focusAssistPending){vm.toggleFocusAssist()}}
+                    Box(Modifier.weight(1f),contentAlignment=Alignment.Center){Rail("GH5 MF Assist",assistLabel,vm.cameraFocusAssist,horizontal=true,cellWidth=88.dp,enabled=!vm.focusAssistPending){vm.toggleFocusAssist()}}
                     ShutterButton(vm,Modifier.width(88.dp))
-                    Box(Modifier.weight(1f),contentAlignment=Alignment.Center){Rail("Фокус","AF",horizontal=true,cellWidth=88.dp){vm.autoFocus()}}
+                    Box(Modifier.weight(1f),contentAlignment=Alignment.Center){Rail("Focus","AF",horizontal=true,cellWidth=88.dp){vm.autoFocus()}}
                 }
             }
         }else{
             Row(Modifier.fillMaxSize()){
                 val cellHeight=railCellHeight
                 Column(Modifier.width(72.dp).fillMaxHeight().padding(horizontal=5.dp,vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                    Rail("Меню","≡",active=menu!=null){menu=if(menu==null)"tools" else null}
+                    Rail("Menu","≡",active=menu!=null){menu=if(menu==null)"tools" else null}
                     Column(Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.SpaceEvenly){
                         QuickTools(false,62.dp,cellHeight)
-                        Rail("Фокус","AF",cellHeight=cellHeight){vm.autoFocus()}
+                        Rail("Focus","AF",cellHeight=cellHeight){vm.autoFocus()}
                     }
-                    Rail("Чистый","↔"){clean=true;menu=null}
+                    Rail("Clean","↔"){clean=true;menu=null}
                     Text(connectionLabel,color=if(vm.isDemo)Color(0xFFFFCC80) else Accent,fontSize=10.sp)
                     Text(fps,color=Quiet,fontSize=8.sp)
                     Text(cameraStatus,color=Quiet,fontSize=8.sp,maxLines=1)
@@ -168,14 +168,14 @@ private fun FieldMonitorBody(vm:MonitorViewModel){
                 Column(Modifier.width(84.dp).fillMaxHeight().padding(horizontal=4.dp),horizontalAlignment=Alignment.CenterHorizontally){
                     Column(Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.SpaceEvenly){
                         Setting(SettingKind.ISO,"ISO",vm.observedSettings.iso,height=cellHeight)
-                        Setting(SettingKind.SHUTTER,"Затвор",vm.observedSettings.shutter,height=cellHeight)
-                        Setting(SettingKind.APERTURE,"Диафр.",vm.observedSettings.aperture,height=cellHeight)
+                        Setting(SettingKind.SHUTTER,"Shutter",vm.observedSettings.shutter,height=cellHeight)
+                        Setting(SettingKind.APERTURE,"Aperture",vm.observedSettings.aperture,height=cellHeight)
                     }
                     ShutterButton(vm,Modifier.fillMaxWidth())
                     Column(Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.SpaceEvenly){
-                        Setting(SettingKind.WHITE_BALANCE,"ББ",compactWb(vm.settings.whiteBalance),height=cellHeight)
+                        Setting(SettingKind.WHITE_BALANCE,"WB",compactWb(vm.settings.whiteBalance),height=cellHeight)
                         Setting(SettingKind.EXPOSURE,"EV",vm.settings.exposureComp,height=cellHeight)
-                        Rail("Лупа GH5",assistLabel,vm.cameraFocusAssist,enabled=!vm.focusAssistPending,cellHeight=cellHeight){vm.toggleFocusAssist()}
+                        Rail("GH5 MF Assist",assistLabel,vm.cameraFocusAssist,enabled=!vm.focusAssistPending,cellHeight=cellHeight){vm.toggleFocusAssist()}
                     }
                 }
             }
@@ -191,94 +191,94 @@ private fun FieldMonitorBody(vm:MonitorViewModel){
             val panelModifier=if(portrait)Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.8f) else Modifier.align(Alignment.CenterStart).width(360.dp).fillMaxHeight()
             Column(panelModifier.background(Panel).padding(12.dp)){
             Row(verticalAlignment=Alignment.CenterVertically){
-                Text(when(menu){"camera"->"Камера";"display"->"Экран / LUT";"preview-diagnosis"->"Фото / видео: яркость";"connection"->"Связь / журнал";"value"->selectedSetting?.label ?: "Параметр";else->"Инструменты"},color=Color.White,fontSize=16.sp,modifier=Modifier.weight(1f))
+                Text(when(menu){"camera"->"Camera";"display"->"Display / LUT";"preview-diagnosis"->"Photo / video brightness";"connection"->"Connection / log";"value"->selectedSetting?.label ?: "Setting";else->"Tools"},color=Color.White,fontSize=16.sp,modifier=Modifier.weight(1f))
                 TextButton(onClick={menu=null}){Text("×",fontSize=22.sp)}
             }
             if(menu!="value")Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-                listOf("tools" to "Инстр.","camera" to "Камера","display" to "Экран","connection" to "Связь").forEach{(key,label)->Box(Modifier.weight(1f).height(48.dp).clickable{menu=key},contentAlignment=Alignment.Center){Text(label,fontSize=13.sp,color=if(menu==key)Accent else Quiet)}}
+                listOf("tools" to "Tools","camera" to "Camera","display" to "Display","connection" to "Connection").forEach{(key,label)->Box(Modifier.weight(1f).height(48.dp).clickable{menu=key},contentAlignment=Alignment.Center){Text(label,fontSize=13.sp,color=if(menu==key)Accent else Quiet)}}
             }
             if(menu=="tools")PageTabs(vm,Modifier.fillMaxWidth().padding(bottom=8.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)){
                 when(menu){
                     "tools"->{
-                        Text("Инструменты всех разделов работают вместе.",color=Quiet,fontSize=12.sp)
-                        Action("Пикинг + зебра + направляющие"){vm.updateTools{it.copy(focusPeaking=true,zebra=true,showThirds=true,showFramelines=true,falseColor=false)}}
+                        Text("Tools from all tabs work together.",color=Quiet,fontSize=12.sp)
+                        Action("Peaking + zebra + guides"){vm.updateTools{it.copy(focusPeaking=true,zebra=true,showThirds=true,showFramelines=true,falseColor=false)}}
                         if(vm.selectedPage=="frame"){
-                        Toggle("Трети",tools.showThirds){vm.updateTools{it.copy(showThirds=!it.showThirds)}}
-                        Toggle("Уровень GH5",tools.showLevel){vm.updateTools{it.copy(showLevel=!it.showLevel)}}
-                        Toggle("Центр",tools.showCenterMarker){vm.updateTools{it.copy(showCenterMarker=!it.showCenterMarker)}}
-                        Toggle("Рамка кадра",tools.showFramelines){vm.updateTools{it.copy(showFramelines=!it.showFramelines)}}
+                        Toggle("Thirds",tools.showThirds){vm.updateTools{it.copy(showThirds=!it.showThirds)}}
+                        Toggle("GH5 level",tools.showLevel){vm.updateTools{it.copy(showLevel=!it.showLevel)}}
+                        Toggle("Center",tools.showCenterMarker){vm.updateTools{it.copy(showCenterMarker=!it.showCenterMarker)}}
+                        Toggle("Frame guides",tools.showFramelines){vm.updateTools{it.copy(showFramelines=!it.showFramelines)}}
                         ChoiceRow(listOf("2.39" to 2.39f,"1.85" to 1.85f,"16:9" to 16f/9f,"9:16" to 9f/16f),tools.guideAspect){v->vm.updateTools{it.copy(guideAspect=v,showFramelines=true)}}
-                        ToolSlider("Безопасная зона",tools.safeArea,"${(tools.safeArea*100).toInt()}%",.7f..1f){v->vm.updateTools{it.copy(safeArea=v)}}
-                        Action(if(vm.heldFrame==null)"Стоп-кадр для сравнения" else "Вернуться к живому изображению"){vm.toggleHold()}
-                        Action("Повернуть кадр на 90° · сейчас ${vm.previewQuarterTurns*90}°"){vm.rotatePreview()}
+                        ToolSlider("Safe area",tools.safeArea,"${(tools.safeArea*100).toInt()}%",.7f..1f){v->vm.updateTools{it.copy(safeArea=v)}}
+                        Action(if(vm.heldFrame==null)"Freeze frame for comparison" else "Return to live view"){vm.toggleHold()}
+                        Action("Rotate preview 90° · now ${vm.previewQuarterTurns*90}°"){vm.rotatePreview()}
                         Text("Desqueeze",color=Quiet,fontSize=12.sp)
                         ChoiceRow(listOf("1×" to 1f,"1.33×" to 1.33f,"1.5×" to 1.5f,"2×" to 2f),tools.desqueeze){v->vm.updateTools{it.copy(desqueeze=v)}}
                         }
                         if(vm.selectedPage=="focus"){
-                        Toggle("Пикинг",tools.focusPeaking){vm.updateTools{it.copy(focusPeaking=!it.focusPeaking)}}
-                        ToolSlider("Порог границ",tools.peakingThreshold,String.format("%.2f",tools.peakingThreshold),.02f.. .3f){v->vm.updateTools{it.copy(peakingThreshold=v)}}
-                        Action(if(vm.nativePixels)"Пиксели 1:1 ✓" else "Пиксели 1:1"){vm.toggleNativePixels()}
-                        Toggle("AF касанием кадра",vm.remoteControl.touchAf){vm.remoteControl.toggleTouchAf()}
-                        Action("Автофокус GH5"){vm.autoFocus()}
-                        Action("Лупа GH5 / выбрать область"){menu=null;vm.toggleFocusAssist()}
-                        Action("Полное управление фокусом GH5"){menu="camera"}
-                        Text("Шаги MF, режим и зона AF, блокировка AF/AE — в разделе «Камера → Фокус». Масштаб ±1× доступен на навигаторе, когда включена лупа.",color=Quiet,fontSize=12.sp)
+                        Toggle("Peaking",tools.focusPeaking){vm.updateTools{it.copy(focusPeaking=!it.focusPeaking)}}
+                        ToolSlider("Edge threshold",tools.peakingThreshold,String.format("%.2f",tools.peakingThreshold),.02f.. .3f){v->vm.updateTools{it.copy(peakingThreshold=v)}}
+                        Action(if(vm.nativePixels)"1:1 pixels ✓" else "1:1 pixels"){vm.toggleNativePixels()}
+                        Toggle("Touch AF",vm.remoteControl.touchAf){vm.remoteControl.toggleTouchAf()}
+                        Action("GH5 autofocus"){vm.autoFocus()}
+                        Action("GH5 MF Assist / select area"){menu=null;vm.toggleFocusAssist()}
+                        Action("GH5 focus controls"){menu="camera"}
+                        Text("Find MF steps, AF mode and area, and AF/AE lock under Camera → Focus. Use the navigator to zoom by ±1× while MF Assist is active.",color=Quiet,fontSize=12.sp)
                         }
                         if(vm.selectedPage=="expose"){
-                        Toggle("Зебра",tools.zebra){vm.updateTools{it.copy(zebra=!it.zebra)}}
-                        ToolSlider("Порог зебры JPEG",tools.zebraThreshold,"${(tools.zebraThreshold*100).toInt()}%",.5f..1f){v->vm.updateTools{it.copy(zebraThreshold=v)}}
+                        Toggle("Zebra",tools.zebra){vm.updateTools{it.copy(zebra=!it.zebra)}}
+                        ToolSlider("JPEG zebra threshold",tools.zebraThreshold,"${(tools.zebraThreshold*100).toInt()}%",.5f..1f){v->vm.updateTools{it.copy(zebraThreshold=v)}}
                         Toggle("False color",tools.falseColor){vm.updateTools{it.copy(falseColor=!it.falseColor)}}
-                        Text("JPEG: <3% фиолетовый · <10% синий · 40–50% зелёный · 50–60% розовый · 90–95% жёлтый · ≥95% красный",color=Quiet,fontSize=11.sp)
-                        Toggle("Гистограмма",tools.showHistogram){vm.updateTools{it.copy(showHistogram=!it.showHistogram)}}
-                        Toggle("RGB-гистограмма",tools.rgbHistogram){vm.updateTools{it.copy(rgbHistogram=!it.rgbHistogram)}}
+                        Text("JPEG: <3% purple · <10% blue · 40–50% green · 50–60% pink · 90–95% yellow · ≥95% red",color=Quiet,fontSize=11.sp)
+                        Toggle("Histogram",tools.showHistogram){vm.updateTools{it.copy(showHistogram=!it.showHistogram)}}
+                        Toggle("RGB histogram",tools.rgbHistogram){vm.updateTools{it.copy(rgbHistogram=!it.rgbHistogram)}}
                         Toggle("Waveform",tools.showWaveform){vm.updateTools{it.copy(showWaveform=!it.showWaveform)}}
                         Toggle("Vectorscope",tools.showVectorscope){vm.updateTools{it.copy(showVectorscope=!it.showVectorscope)}}
                         Toggle("LUT",tools.lutEnabled){if(vm.viewingLut==null)menu="display" else vm.updateTools{it.copy(lutEnabled=!it.lutEnabled)}}
-                        Action("Настроить LUT и экран"){menu="display"}
+                        Action("Configure LUT and display"){menu="display"}
                         }
-                        Action("Сбросить увеличение"){if(vm.nativePixels)vm.toggleNativePixels();vm.setTransform(1f)}
-                        Text("Pinch — увеличение, перетаскивание — область, двойной тап — 2× / 1×. Долгое нажатие скрывает и возвращает панели. Инструменты измеряют JPEG до LUT.",color=Quiet,fontSize=11.sp)
+                        Action("Reset zoom"){if(vm.nativePixels)vm.toggleNativePixels();vm.setTransform(1f)}
+                        Text("Pinch to zoom, drag to pan, and double-tap to switch between 2× and 1×. Press and hold to hide or restore controls. Monitoring tools measure the JPEG before the LUT is applied.",color=Quiet,fontSize=11.sp)
                     }
                     "camera"->{RemoteCameraPanel(vm,::openSetting)}
                     "preview-diagnosis"->{PreviewDiagnosisPanel(vm)}
                     "display"->{
-                        Action("Сравнить яркость фото / видео"){menu="preview-diagnosis"}
-                        Text("Яркость дисплея телефона",color=Quiet,fontSize=12.sp)
+                        Action("Compare photo and video brightness"){menu="preview-diagnosis"}
+                        Text("Phone display brightness",color=Quiet,fontSize=12.sp)
                         Slider(value=if(vm.screenBrightness<0f).5f else vm.screenBrightness,onValueChange={vm.setBrightness(it)},valueRange=.05f..1f)
-                        Action("Системная яркость"){vm.setBrightness(-1f)}
+                        Action("Use system brightness"){vm.setBrightness(-1f)}
                         val calibration=vm.displayCalibration
-                        Text("Калибровка просмотра",fontSize=13.sp,color=Color.White)
-                        Toggle("Коррекция просмотра",calibration.enabled){vm.updateDisplayCalibration(calibration.copy(enabled=!calibration.enabled))}
-                        ToolSlider("Просмотр EV",calibration.ev,String.format("%+.2f EV",calibration.ev),-3f..3f){vm.updateDisplayCalibration(calibration.copy(enabled=true,ev=it))}
-                        ToolSlider("Гамма",calibration.gamma,String.format("%.2f",calibration.gamma),.5f..2f){vm.updateDisplayCalibration(calibration.copy(enabled=true,gamma=it))}
-                        ToolSlider("Контраст",calibration.contrast,String.format("%.2f",calibration.contrast),.5f..1.5f){vm.updateDisplayCalibration(calibration.copy(enabled=true,contrast=it))}
-                        Action("Сбросить калибровку"){vm.updateDisplayCalibration(DisplayCalibration())}
-                        Text("V — коррекция просмотра. Не меняет экспозицию GH5, JPEG, MP4 или измерения. Зебра и графики анализируют исходное USB-превью. Для сравнения: фиксированные M, ISO и ББ; Constant Preview ON, Live View Boost OFF. Коррекция не исправляет автоусиление камеры.",fontSize=11.sp,color=Quiet)
-                        Text("LUT: ${vm.viewingLut?.title ?: "не загружен"}",fontSize=12.sp,color=Color.White)
-                        Action("Открыть 3D .cube"){picker.launch(arrayOf("*/*"))}
-                        if(vm.viewingLut!=null)Action("Удалить загруженную LUT"){vm.clearLut()}
-                        Toggle("Применять LUT",tools.lutEnabled){vm.updateTools{it.copy(lutEnabled=!it.lutEnabled)}}
-                        ToolSlider("Сила LUT",tools.lutAmount,"${(tools.lutAmount*100).toInt()}%",0f..1f){v->vm.updateTools{it.copy(lutAmount=v)}}
-                        Text("LUT — только для просмотра. JPEG и измерения остаются до LUT. LUT 2–64, SDR; выход за 0–1 ограничивается. Преобразование V-Log включайте только для соответствующего превью.",fontSize=11.sp,color=Quiet)
-                        Action(if(vm.heldFrame==null)"Стоп-кадр для сравнения" else "Вернуться к живому изображению"){vm.toggleHold()}
-                        Action("Сохранить исходное JPEG-превью"){vm.savePreview()}
-                        Action(if(vm.proxyRecording)"Остановить MP4-превью" else "Записать MP4-превью на телефон"){if(vm.proxyRecording)vm.stopProxy() else vm.startProxy()}
+                        Text("Preview calibration",fontSize=13.sp,color=Color.White)
+                        Toggle("Preview correction",calibration.enabled){vm.updateDisplayCalibration(calibration.copy(enabled=!calibration.enabled))}
+                        ToolSlider("Preview EV",calibration.ev,String.format("%+.2f EV",calibration.ev),-3f..3f){vm.updateDisplayCalibration(calibration.copy(enabled=true,ev=it))}
+                        ToolSlider("Gamma",calibration.gamma,String.format("%.2f",calibration.gamma),.5f..2f){vm.updateDisplayCalibration(calibration.copy(enabled=true,gamma=it))}
+                        ToolSlider("Contrast",calibration.contrast,String.format("%.2f",calibration.contrast),.5f..1.5f){vm.updateDisplayCalibration(calibration.copy(enabled=true,contrast=it))}
+                        Action("Reset calibration"){vm.updateDisplayCalibration(DisplayCalibration())}
+                        Text("V indicates preview correction. It only affects the phone display. Zebra and scopes analyze the original USB preview. To compare modes, use manual exposure with fixed ISO and white balance, enable Constant Preview, and disable Live View Boost. Camera auto gain still applies.",fontSize=11.sp,color=Quiet)
+                        Text("LUT: ${vm.viewingLut?.title ?: "none loaded"}",fontSize=12.sp,color=Color.White)
+                        Action("Open 3D .cube LUT"){picker.launch(arrayOf("*/*"))}
+                        if(vm.viewingLut!=null)Action("Remove loaded LUT"){vm.clearLut()}
+                        Toggle("Apply LUT",tools.lutEnabled){vm.updateTools{it.copy(lutEnabled=!it.lutEnabled)}}
+                        ToolSlider("LUT strength",tools.lutAmount,"${(tools.lutAmount*100).toInt()}%",0f..1f){v->vm.updateTools{it.copy(lutAmount=v)}}
+                        Text("The LUT affects the display only. JPEG saves and measurements use the unmodified preview. SDR LUTs from size 2 to 64 are supported, with output clamped to 0–1. Apply a V-Log conversion only to a matching preview.",fontSize=11.sp,color=Quiet)
+                        Action(if(vm.heldFrame==null)"Freeze frame for comparison" else "Return to live view"){vm.toggleHold()}
+                        Action("Save original JPEG preview"){vm.savePreview()}
+                        Action(if(vm.proxyRecording)"Stop MP4 preview recording" else "Record MP4 preview to phone"){if(vm.proxyRecording)vm.stopProxy() else vm.startProxy()}
                         if(vm.proxyStatus.isNotEmpty())Text(vm.proxyStatus,color=Accent,fontSize=11.sp)
-                        Text("MP4-превью: исходные USB-кадры, без LUT, интерфейса и звука. Запись на SD GH5 управляется отдельно.",fontSize=11.sp,color=Quiet)
+                        Text("The MP4 uses original USB frames, with no LUT, controls, or audio. GH5 SD card recording is controlled separately.",fontSize=11.sp,color=Quiet)
                     }
                     "connection"->{
                         Text(vm.statusText,color=Accent,fontSize=12.sp)
                         Text(vm.performanceText,color=Quiet,fontSize=11.sp)
-                        Text("Кадров: ${vm.frameCount}\nJPEG: ${vm.actualFrameSize ?: "—"}\nСчётчик FPS — превью, не частота записи GH5.",fontSize=11.sp,color=Quiet)
-                        Action("Качество USB-превью"){quality=true}
-                        Action("Обновить журнал"){vm.refreshDiagnostics()}
-                        Action("Проверка режимов живью"){if(!vm.isDemo)vm.probeLiveview()}
-                        Action("Список значений GH5"){if(!vm.isDemo)vm.logAllowedValues()}
-                        Action("Диагностика AF"){if(!vm.isDemo)vm.dumpAfStructure()}
-                        Action("Переподключить GH5"){vm.reconnect();menu=null}
-                        Action("Демо без камеры"){vm.startDemo();menu=null}
-                        Action("Отключить / выйти из демо"){vm.disconnect()}
+                        Text("Frames: ${vm.frameCount}\nJPEG: ${vm.actualFrameSize ?: "—"}\nFPS measures the rate of the USB preview.",fontSize=11.sp,color=Quiet)
+                        Action("USB preview quality"){quality=true}
+                        Action("Refresh log"){vm.refreshDiagnostics()}
+                        Action("Test live view modes"){if(!vm.isDemo)vm.probeLiveview()}
+                        Action("List GH5 setting values"){if(!vm.isDemo)vm.logAllowedValues()}
+                        Action("AF diagnostics"){if(!vm.isDemo)vm.dumpAfStructure()}
+                        Action("Reconnect GH5"){vm.reconnect();menu=null}
+                        Action("Demo without camera"){vm.startDemo();menu=null}
+                        Action("Disconnect / exit demo"){vm.disconnect()}
                         vm.diagnostics.takeLast(45).forEach{Text(it,color=Quiet,fontSize=9.sp,fontFamily=FontFamily.Monospace)}
                     }
 
@@ -287,10 +287,10 @@ private fun FieldMonitorBody(vm:MonitorViewModel){
             Text(vm.statusText,color=Quiet,fontSize=10.sp,maxLines=3,modifier=Modifier.padding(top=8.dp))
         }
     }
-    if(clean && cleanHint)Text("Коснитесь экрана или нажмите Назад, чтобы вернуть панели",color=Color.White,fontSize=12.sp,modifier=Modifier.align(Alignment.BottomCenter).padding(14.dp).background(Panel.copy(alpha=.85f),RoundedCornerShape(5.dp)).clickable{clean=false}.padding(10.dp))
+    if(clean && cleanHint)Text("Tap the screen or press Back to show controls",color=Color.White,fontSize=12.sp,modifier=Modifier.align(Alignment.BottomCenter).padding(14.dp).background(Panel.copy(alpha=.85f),RoundedCornerShape(5.dp)).clickable{clean=false}.padding(10.dp))
     }
     if(quality)QualityDialog(vm){quality=false}
-    vm.probeReport?.let{report->AlertDialog(onDismissRequest={vm.clearProbeReport()},title={Text("Проверка живью")},text={Text(report,modifier=Modifier.verticalScroll(rememberScrollState()),fontSize=11.sp)},confirmButton={TextButton(onClick={vm.clearProbeReport()}){Text("Закрыть")}})}
+    vm.probeReport?.let{report->AlertDialog(onDismissRequest={vm.clearProbeReport()},title={Text("Live view test")},text={Text(report,modifier=Modifier.verticalScroll(rememberScrollState()),fontSize=11.sp)},confirmButton={TextButton(onClick={vm.clearProbeReport()}){Text("Close")}})}
 }
 
 @Composable
@@ -308,7 +308,7 @@ private fun ShutterButton(vm:MonitorViewModel,modifier:Modifier){
     val enabled=!vm.capturePending
     val t=vm.remoteControl.telemetry
     val recording=t.recording==true && android.os.SystemClock.elapsedRealtime()-t.observedAtMs<4500
-    Box(modifier.height(88.dp).semantics(mergeDescendants=true){contentDescription=if(recording)"Остановить запись GH5" else "Спуск ${if(enabled)"●" else "…"}"}
+    Box(modifier.height(88.dp).semantics(mergeDescendants=true){contentDescription=if(recording)"Stop GH5 recording" else "Shutter ${if(enabled)"●" else "…"}"}
         .clickable(enabled=enabled,role=Role.Button){vm.shutter()},contentAlignment=Alignment.Center){
         Canvas(Modifier.size(62.dp)){
             val c=if(!enabled)Quiet else if(recording)Color(0xFFFF6666) else Accent
@@ -316,15 +316,15 @@ private fun ShutterButton(vm:MonitorViewModel,modifier:Modifier){
             if(recording){val edge=size.minDimension*.4f;drawRoundRect(c,Offset((size.width-edge)/2,(size.height-edge)/2),Size(edge,edge),androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))}
             else drawCircle(c,radius=size.minDimension/2-7.dp.toPx())
         }
-        if(!enabled || recording)Text(if(!enabled)"Съёмка…" else "Стоп",color=if(enabled)Color.White else Quiet,fontSize=11.sp,modifier=Modifier.align(Alignment.BottomCenter))
+        if(!enabled || recording)Text(if(!enabled)"Capturing…" else "Stop",color=if(enabled)Color.White else Quiet,fontSize=11.sp,modifier=Modifier.align(Alignment.BottomCenter))
     }
 }
 
 @Composable
 private fun PageTabs(vm:MonitorViewModel,modifier:Modifier){
     Row(modifier.height(48.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
-        listOf("frame" to "Кадр","focus" to "Фокус","expose" to "Экспозиция").forEach{(key,label)->
-            Box(Modifier.weight(1f).fillMaxHeight().background(if(vm.selectedPage==key)Accent else Color.Transparent,RoundedCornerShape(5.dp)).semantics(mergeDescendants=true){contentDescription=when(key){"frame"->"Страница кадрирования";"focus"->"Страница фокуса";else->"Страница экспозиции"}}.selectable(selected=vm.selectedPage==key,role=Role.Tab,onClick={vm.selectPage(key)}),contentAlignment=Alignment.Center){Text(label,color=if(vm.selectedPage==key)Color.Black else Quiet,fontSize=12.sp)}
+        listOf("frame" to "Framing","focus" to "Focus","expose" to "Exposure").forEach{(key,label)->
+            Box(Modifier.weight(1f).fillMaxHeight().background(if(vm.selectedPage==key)Accent else Color.Transparent,RoundedCornerShape(5.dp)).semantics(mergeDescendants=true){contentDescription=when(key){"frame"->"Framing tab";"focus"->"Focus tab";else->"Exposure tab"}}.selectable(selected=vm.selectedPage==key,role=Role.Tab,onClick={vm.selectPage(key)}),contentAlignment=Alignment.Center){Text(label,color=if(vm.selectedPage==key)Color.Black else Quiet,fontSize=12.sp)}
         }
     }
 }
@@ -402,7 +402,7 @@ private fun CameraViewport(vm:MonitorViewModel,bitmap:Bitmap,allowTouchAf:Boolea
 }
 
 private fun compactWb(value:String)=when(value.lowercase()){
-    "daylight","дневной"->"День";"auto"->"AWB";"cloud"->"Облако";"shade"->"Тень";"incandescent"->"Лампа";"fluorescent"->"Люм.";"auto cool"->"AWBc";"auto warm"->"AWBw";else->value.replace("manual ","M")
+    "daylight"->"Daylight";"auto"->"AWB";"cloud"->"Cloudy";"shade"->"Shade";"incandescent"->"Tungsten";"fluorescent"->"Fluor.";"auto cool"->"AWBc";"auto warm"->"AWBw";else->value.replace("manual ","M")
 }
 
 @Composable
@@ -410,10 +410,10 @@ private fun ScopePanel(scopes:Scopes?,raster:ScopeRaster?,tools:MonitorTools,mod
     val wave=remember(raster){raster?.waveform?.asImageBitmap()}
     val vectors=remember(raster){raster?.vectors?.asImageBitmap()}
     Column(modifier.background(Panel).padding(7.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-        Text("JPEG · ДО LUT",color=Quiet,fontSize=10.sp)
-        if(scopes==null)Text("Расчёт…",color=Quiet,fontSize=11.sp)
+        Text("JPEG · BEFORE LUT",color=Quiet,fontSize=10.sp)
+        if(scopes==null)Text("Calculating…",color=Quiet,fontSize=11.sp)
         val graphs: @Composable ()->Unit = {
-        if(tools.showHistogram)ScopeGraph("Гистограмма · 0–255",Modifier.weight(1f)){s->
+        if(tools.showHistogram)ScopeGraph("Histogram · 0–255",Modifier.weight(1f)){s->
             val data=scopes ?: return@ScopeGraph
             val channels=if(tools.rgbHistogram)data.rgb.toList() else listOf(data.histogram)
             val colors=if(tools.rgbHistogram)listOf(Color(0xFFFF9393),Color(0xFF94DCA5),Color(0xFF8FB7FF)) else listOf(Accent)

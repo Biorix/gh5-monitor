@@ -56,7 +56,7 @@ class PtpUsbTransport(
     private fun transactionFailed(t: Throwable) {
         if (!closed && !transactionFailed) {
             transactionFailed = true
-            PtpLog.add("PTP: незавершённая транзакция; новые команды заблокированы (${t.message})")
+            PtpLog.add("PTP: incomplete transaction. New commands blocked (${t.message})")
         }
     }
 
@@ -99,13 +99,13 @@ class PtpUsbTransport(
             // v3: без Device Reset Request (0x66) и без clearHalt — они мешали
             // свежему подключению. Поток событий ВКЛЮЧЁН: камеру нужно читать,
             // иначе её interrupt-буфер заполняется и liveview замирает.
-            PtpLog.add("минимальный путь: без 0x66, без clearHalt, поток событий включён")
+            PtpLog.add("Minimal mode: 0x66 omitted, clearHalt omitted, event thread enabled")
             if (endpointEvent == null) {
-                PtpLog.add("interrupt-эндпоинт отсутствует: события камеры недоступны")
+                PtpLog.add("No interrupt endpoint. Camera events are unavailable.")
             } else {
                 startEventReader()
             }
-            settle(SETTLE_AFTER_OPEN_MS, "после открытия камеры")
+            settle(SETTLE_AFTER_OPEN_MS, "after opening camera")
             return
         }
 
@@ -138,17 +138,17 @@ class PtpUsbTransport(
         // события сразу после захвата интерфейса, и их надо забирать непрерывно,
         // иначе буфер interrupt-эндпоинта забивается и камера перестаёт отвечать.
         if (endpointEvent == null) {
-            PtpLog.add("interrupt-эндпоинт отсутствует: события камеры недоступны")
+            PtpLog.add("No interrupt endpoint. Camera events are unavailable.")
         } else if (EVENT_READER_ENABLED) {
             startEventReader()
         } else {
-            PtpLog.add("чтение событий отключено (эксперимент: проверяем конкуренцию с bulk-IN)")
+            PtpLog.add("Event reads disabled (testing contention with bulk IN)")
         }
 
         // Пауза после сброса: камере нужно время, чтобы снова начать слушать
         // команды. Заменяет собой usb.reset() из референса, которого в Android
         // нет.
-        settle(SETTLE_AFTER_OPEN_MS, "после сброса камеры")
+        settle(SETTLE_AFTER_OPEN_MS, "after resetting camera")
     }
 
     /**
@@ -177,7 +177,7 @@ class PtpUsbTransport(
      * Прерывание — штатный выход при закрытии, а не ошибка.
      */
     private fun settle(millis: Long, what: String) {
-        PtpLog.add("пауза $millis мс $what")
+        PtpLog.add("Waiting $millis ms $what")
         try {
             Thread.sleep(millis)
         } catch (_: InterruptedException) {
@@ -186,29 +186,29 @@ class PtpUsbTransport(
     }
 
     private fun logDeviceDescriptor() {        PtpLog.add(
-            "USB устройство: VID=0x%04X PID=0x%04X классов=%d"
+            "USB device: VID=0x%04X PID=0x%04X classes=%d"
                 .format(device.vendorId, device.productId, device.interfaceCount),
         )
         for (i in 0 until device.interfaceCount) {
             val iface = device.getInterface(i)
             PtpLog.add(
-                "  интерфейс $i: class=${iface.interfaceClass} " +
+                "  Interface $i: class=${iface.interfaceClass} " +
                     "subclass=${iface.interfaceSubclass} protocol=${iface.interfaceProtocol} " +
-                    "эндпоинтов=${iface.endpointCount}",
+                    "endpoints=${iface.endpointCount}",
             )
             for (j in 0 until iface.endpointCount) {
                 val ep = iface.getEndpoint(j)
                 PtpLog.add(
-                    "    эндпоинт 0x%02X тип=%d направление=%d maxPacket=%d"
+                    "    Endpoint 0x%02X type=%d direction=%d maxPacket=%d"
                         .format(ep.address, ep.type, ep.direction, ep.maxPacketSize),
                 )
             }
         }
         PtpLog.add(
-            "выбраны: IN=0x%02X OUT=0x%02X EVENT=%s".format(
+            "Selected: IN=0x%02X OUT=0x%02X EVENT=%s".format(
                 endpointIn.address,
                 endpointOut.address,
-                endpointEvent?.let { "0x%02X".format(it.address) } ?: "нет",
+                endpointEvent?.let { "0x%02X".format(it.address) } ?: "none",
             ),
         )
     }
@@ -234,12 +234,12 @@ class PtpUsbTransport(
             // Всё тело потока под try/catch: необработанное исключение в фоновом
             // потоке убивает процесс целиком, а этого допускать нельзя.
             try {
-                PtpLog.add("поток событий запущен")
+                PtpLog.add("Event thread started")
                 while (!closed) {
                     val read = try {
                         connection.bulkTransfer(endpoint, eventBuffer, eventBuffer.size, EVENT_TIMEOUT_MS)
                     } catch (t: Throwable) {
-                        if (!closed) PtpLog.add("событие: ошибка ${t.message}")
+                        if (!closed) PtpLog.add("Event error: ${t.message}")
                         break
                     }
                     if (read < PtpContainer.HEADER_SIZE) {
@@ -266,17 +266,17 @@ class PtpUsbTransport(
                             header.type, header.code, header.transactionId, payload,
                         )
                         if (container.code != 0xC107 && container.code != 0xC102) {
-                            PtpLog.add("событие 0x%04X tid=%d".format(container.code, container.transactionId))
+                            PtpLog.add("Event 0x%04X tid=%d".format(container.code, container.transactionId))
                         }
                         eventListener?.invoke(container)
                     } catch (t: Throwable) {
-                        PtpLog.add("событие: не разобрано (${t.message})")
+                        PtpLog.add("Could not parse event (${t.message})")
                     }
                 }
             } catch (t: Throwable) {
-                PtpLog.add("поток событий завершился: $t")
+                PtpLog.add("Event thread exited: $t")
             }
-            PtpLog.add("поток событий остановлен")
+            PtpLog.add("Event thread stopped")
         }, "lumix-ptp-events").apply { isDaemon = true }
         eventThread?.start()
     }
@@ -341,7 +341,7 @@ class PtpUsbTransport(
 
                 if (container.type != PtpContainerType.RESPONSE) {
                     throw PtpException(
-                        "ожидался ответ, получен тип ${container.type}",
+                        "Expected a response, got type ${container.type}",
                     )
                 }
                 phaseIncomplete = false
@@ -380,7 +380,7 @@ class PtpUsbTransport(
                 val container = waitBulkIn(tid, COMMAND_MAX_BYTES, timeoutMs, readAttempts)
 
                 if (container.type != PtpContainerType.RESPONSE) {
-                    throw PtpException("ожидался ответ, получен тип ${container.type}")
+                    throw PtpException("Expected a response, got type ${container.type}")
                 }
                 phaseIncomplete = false
                 if (retryIfBusy(container.code, expected, attempt, opcode)) continue
@@ -437,7 +437,7 @@ class PtpUsbTransport(
                 }
 
                 if (first.type != PtpContainerType.DATA) {
-                    throw PtpException("ожидались данные, получен тип ${first.type}")
+                    throw PtpException("Expected data, got type ${first.type}")
                 }
 
                 val responseStart = System.nanoTime()
@@ -445,7 +445,7 @@ class PtpUsbTransport(
                 responseNs += System.nanoTime() - responseStart
                 responseCode = second.code
                 if (second.type != PtpContainerType.RESPONSE) {
-                    throw PtpException("ожидался ответ после данных, получен ${second.type}")
+                    throw PtpException("Expected a response after data, got ${second.type}")
                 }
                 phaseIncomplete = false
                 if (retryIfBusy(second.code, expected, attempt, opcode)) continue
@@ -453,9 +453,9 @@ class PtpUsbTransport(
                 if (opcode == LIVEVIEW_IMAGE_OPCODE && second.code == PtpResponseCode.OK) {
                     liveviewFrames++
                     if (liveviewFrames == 1) {
-                        PtpLog.add("первый кадр liveview: ${first.payload.size} байт")
+                        PtpLog.add("First live view frame: ${first.payload.size} bytes")
                     } else if (liveviewFrames % 100 == 0) {
-                        PtpLog.add("liveview: $liveviewFrames кадров")
+                        PtpLog.add("Live view: $liveviewFrames frames")
                     }
                 }
                 return PtpDataResponse(second.code, second.parameters(), first.payload)
@@ -491,7 +491,7 @@ class PtpUsbTransport(
         if (expected.contains(PtpResponseCode.DEVICE_BUSY)) return false
         if (attempt >= TRY_COUNT) {
             throw PtpException(
-                "камера занята: ${TRY_COUNT} попыток для opcode 0x%04X".format(opcode),
+                "Camera busy: ${TRY_COUNT} attempts for opcode 0x%04X".format(opcode),
             )
         }
         Thread.sleep(TRY_INTERVAL_MS)
@@ -525,7 +525,7 @@ class PtpUsbTransport(
             // операции: тогда камера не подтверждает приём и bulkTransfer
             // уходит в таймаут. CLEAR_FEATURE снимает halt, после чего запись
             // имеет смысл повторить один раз.
-            PtpLog.add("запись: первая попытка не удалась (${e.message}); снимаю halt и повторяю")
+            PtpLog.add("Write: first attempt failed (${e.message}). Clearing halt and retrying.")
             clearHalt(endpointOut.address, "OUT")
         }
         writeFullyOnce(data, timeoutMs)
@@ -539,26 +539,26 @@ class PtpUsbTransport(
                 endpointOut, data, offset, data.size - offset, timeoutMs,
             )
             if (written <= 0) {
-                PtpLog.add("запись: прервана на $offset из ${data.size} (код $written)")
-                throw PtpException("запись прервана на $offset из ${data.size} (код $written)")
+                PtpLog.add("Write interrupted at $offset of ${data.size} bytes (code $written)")
+                throw PtpException("Write interrupted at $offset of ${data.size} bytes (code $written)")
             }
             offset += written
         }
-        if (verboseTransactions) PtpLog.add("запись: отправлено ${data.size} байт")
+        if (verboseTransactions) PtpLog.add("Write: sent ${data.size} bytes")
     }
 
     private fun writeCommand(opcode: Int, tid: Int, parameters: IntArray, timeoutMs: Int) {
         ensureOpen()
         if (verboseTransactions) {
             PtpLog.add(
-                "> команда 0x%04X tid=%d параметров=%d".format(opcode, tid, parameters.size),
+                "> command 0x%04X tid=%d parameters=%d".format(opcode, tid, parameters.size),
             )
         }
         writeFully(PtpContainer.buildCommand(opcode, tid, parameters), timeoutMs)
     }
 
     private fun writeData(opcode: Int, tid: Int, payload: ByteArray, timeoutMs: Int) {
-        PtpLog.add("> данные 0x%04X tid=%d байт=%d".format(opcode, tid, payload.size))
+        PtpLog.add("> data 0x%04X tid=%d bytes=%d".format(opcode, tid, payload.size))
         writeFully(PtpContainer.buildData(opcode, tid, payload), timeoutMs)
     }
 
@@ -583,7 +583,7 @@ class PtpUsbTransport(
             if (container.transactionId == expectedTid) {
                 if (verboseTransactions) {
                     PtpLog.add(
-                        "< тип=%d код=0x%04X tid=%d байт=%d".format(
+                        "< type=%d code=0x%04X tid=%d bytes=%d".format(
                             container.type, container.code, container.transactionId,
                             container.payload.size,
                         ),
@@ -594,7 +594,7 @@ class PtpUsbTransport(
 
             mismatches++
             PtpLog.add(
-                "! чужой tid=%d (ожидался %d), тип=%d код=0x%04X — пропуск %d".format(
+                "! Unexpected tid=%d (expected %d), type=%d code=0x%04X. Skipped %d.".format(
                     container.transactionId, expectedTid, container.type,
                     container.code, mismatches,
                 ),
@@ -611,7 +611,7 @@ class PtpUsbTransport(
 
             if (mismatches >= RESYNC_MAX_SKIPS) {
                 throw PtpException(
-                    "не удалось синхронизировать канал: $mismatches чужих контейнеров",
+                    "Could not synchronize channel: $mismatches unexpected containers",
                 )
             }
             if (mismatches % RESYNC_CLEAR_HALT_EVERY == 0) {
@@ -630,8 +630,8 @@ class PtpUsbTransport(
         bulkReader.readContainer(maxBytes, timeoutMs, attempts)
 
     private fun ensureOpen() {
-        if (closed) throw PtpException("USB-соединение закрыто")
-        if (transactionFailed) throw PtpException("PTP-транзакция прервана; требуется переподключить USB")
+        if (closed) throw PtpException("USB connection closed")
+        if (transactionFailed) throw PtpException("PTP transaction interrupted. Reconnect USB.")
     }
 
     /** Округление вверх до размера пакета. */

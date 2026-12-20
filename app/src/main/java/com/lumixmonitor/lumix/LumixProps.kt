@@ -313,7 +313,7 @@ object LumixTables {
      * пока показываем номер варианта. Таблицы заполним по её кодам из журнала.
      */
     val afMode: List<Pair<Int, String>> = listOf(0 to "AF",1 to "AF Macro",2 to "AF Macro D",3 to "MF",4 to "AF-S",5 to "AF-C",6 to "AF-F")
-    val afZone: List<Pair<Int, String>> = listOf(0 to "1 точка",1 to "Лицо / глаза",2 to "Слежение",3 to "Pinpoint",4 to "49 точек",5 to "Пользоват. зона",6 to "225 точек")
+    val afZone: List<Pair<Int, String>> = listOf(0 to "1-Area",1 to "Face / Eye",2 to "Tracking",3 to "Pinpoint",4 to "49-Area",5 to "Custom Area",6 to "225-Area")
 
     fun nameOf(table: List<Pair<Int, String>>, code: Int): String? =
         table.firstOrNull { it.first == code }?.second

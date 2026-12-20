@@ -27,7 +27,7 @@ class LumixMonitorApp : Application() {
 
         val systemHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            PtpLog.add("НЕОБРАБОТАННОЕ ИСКЛЮЧЕНИЕ в потоке ${thread.name}: $throwable")
+            PtpLog.add("UNCAUGHT EXCEPTION on thread ${thread.name}: $throwable")
             throwable.stackTrace.take(12).forEach { frame -> PtpLog.add("    at $frame") }
             PtpLog.flush()
 
@@ -36,6 +36,6 @@ class LumixMonitorApp : Application() {
             }
         }
 
-        PtpLog.add("приложение запущено")
+        PtpLog.add("App started")
     }
 }

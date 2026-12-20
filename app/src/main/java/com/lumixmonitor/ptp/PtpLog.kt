@@ -40,7 +40,7 @@ object PtpLog {
             if (target.exists() && target.length() > MAX_FILE_BYTES) {
                 target.delete()
             }
-            target.appendText("--- запуск ${Date()} ---\n")
+            target.appendText("--- Started ${Date()} ---\n")
         } catch (_: Throwable) {
             // отсутствие файла не должно мешать работе
         }
@@ -72,7 +72,7 @@ object PtpLog {
         val target = file ?: return
         try {
             if (target.length() > MAX_FILE_BYTES) {
-                target.writeText("--- журнал усечён ---\n")
+                target.writeText("--- Log truncated ---\n")
             }
             target.appendText(line + "\n")
         } catch (_: Throwable) {

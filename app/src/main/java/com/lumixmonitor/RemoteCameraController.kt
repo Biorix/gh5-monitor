@@ -58,7 +58,7 @@ class RemoteCameraController(
     private fun message(text:String){feedback=text;show(text)}
     fun requestRefresh(){refreshWanted=true}
     fun newObject(){val token=epoch();val cam=camera() ?: return;post(token,cam){filesChanged=true}}
-    fun toggleTouchAf(){touchAf=!touchAf;message(if(touchAf)"Касание кадра: точка AF" else "AF по касанию выключен")}
+    fun toggleTouchAf(){touchAf=!touchAf;message(if(touchAf)"Tap preview to select AF point" else "Touch AF off")}
     fun choices(setting:RemoteSetting):List<Pair<Int,String>> = properties[setting.code]?.choices.orEmpty()
         .sortedBy{if(setting.signed)PanasonicData.signedMagnitude(it).toLong() else it.toLong() and 0xffffffffL}.map{it to setting.text(it)}
 
@@ -76,9 +76,9 @@ class RemoteCameraController(
                     if(serial.get()==request){
                         if(next!=null)properties=next
                         val actual=next?.get(setting.code)?.current
-                        message(if(ok && actual==value)"${setting.label}: ${setting.text(value)} — подтверждено"
-                            else if(ok)"${setting.label}: камера вернула ${actual?.let(setting::text) ?: "—"}"
-                            else "${setting.label}: недоступно в текущем режиме GH5")
+                        message(if(ok && actual==value)"${setting.label}: ${setting.text(value)} confirmed"
+                            else if(ok)"${setting.label}: camera reported ${actual?.let(setting::text) ?: "—"}"
+                            else "${setting.label}: unavailable in the current GH5 mode")
                     }
                 }
             }catch(t:Throwable){post(token,cam){message("${setting.label}: ${t.message}")}}
@@ -94,8 +94,8 @@ class RemoteCameraController(
                 if(!valid(token) || camera()!==cam)return@execute
                 val ok=action(cam)
                 post(token,cam){
-                    if(ok){accepted();feedback="$label: команда принята"}
-                    else message("$label: GH5 отказала; проверьте режим AF/MF")
+                    if(ok){accepted();feedback="$label: command accepted"}
+                    else message("$label: GH5 rejected the command. Check AF/MF mode.")
                 }
             }catch(t:Throwable){post(token,cam){message("$label: ${t.message}")}}
             finally{post(token,cam){focusBusy=false}}
@@ -103,7 +103,7 @@ class RemoteCameraController(
     }
     fun point(x:Float,y:Float){
         val xx=x.coerceIn(0f,1f);val yy=y.coerceIn(0f,1f)
-        focus("Точка AF",{cam->
+        focus("AF point",{cam->
             val zone=cam.getDevicePropDesc(LumixProp.AF_AREA_AREA_PARAM,2)
             val changed=zone!=null && zone.current!=0
             if(changed && (0 !in zone!!.allowed || !cam.setDevicePropValue(LumixProp.AF_AREA_AREA_PARAM,2,0)))false
@@ -120,18 +120,18 @@ class RemoteCameraController(
     }
     fun moveAssist(x:Int,y:Int){val p=x.coerceIn(0,1000) to y.coerceIn(0,1000)
         pickAssistArea?.let{it(p.first,p.second);return}
-        focus("Область MF",{it.remote.moveAssist(p.first,p.second)}){confirmAssistPosition(p)}}
+        focus("MF area",{it.remote.moveAssist(p.first,p.second)}){confirmAssistPosition(p)}}
     fun nudgeAssist(dx:Float,dy:Float,quarterTurns:Int){
         val p=assistTarget ?: (500 to 500)
         val screen=com.lumixmonitor.monitor.ImageGeometry.screenPoint(p.first/1000f,p.second/1000f,quarterTurns)
         val sensor=com.lumixmonitor.monitor.ImageGeometry.sensorPoint((screen.first+dx).coerceIn(0f,1f),(screen.second+dy).coerceIn(0f,1f),quarterTurns)
         moveAssist((sensor.first*1000).toInt(),(sensor.second*1000).toInt())
     }
-    fun stepAssist(increase:Boolean)=focus(if(increase)"Лупа +1×" else "Лупа −1×",{it.remote.assistStep(increase)})
-    fun aeLock(enabled:Boolean)=focus(if(enabled)"AF/AE Lock" else "Снять блокировку AF/AE",{it.remote.aeLock(enabled)})
+    fun stepAssist(increase:Boolean)=focus(if(increase)"MF Assist +1×" else "MF Assist −1×",{it.remote.assistStep(increase)})
+    fun aeLock(enabled:Boolean)=focus(if(enabled)"AF/AE Lock" else "Release AF/AE Lock",{it.remote.aeLock(enabled)})
     fun driveFocus(far:Boolean,speed:Int)=focus("MF",{it.manualFocus(if(far)"far" else "near",speed)})
     fun stopFocus(){val token=epoch();val cam=camera() ?: return
-        io.execute{if(valid(token) && camera()===cam)runCatching{cam.remote.stopManualFocus()}.onFailure{PtpLog.add("Остановка MF: ${it.message}")}}}
+        io.execute{if(valid(token) && camera()===cam)runCatching{cam.remote.stopManualFocus()}.onFailure{PtpLog.add("Could not stop MF: ${it.message}")}}}
 
     fun refreshFiles(){
         if(filesLoading || transferBusy)return
@@ -140,20 +140,20 @@ class RemoteCameraController(
         io.execute{
             try{if(!valid(token))return@execute
                 val found=cam.remote.imageObjects()
-                post(token,cam){files=found;filesChanged=false;message(if(found.isEmpty())"Среди последних файлов карты нет JPEG/RW2" else "Оригиналы на карте: ${found.size}")}
-            }catch(t:Throwable){post(token,cam){message("Файлы GH5: ${t.message}")}}
+                post(token,cam){files=found;filesChanged=false;message(if(found.isEmpty())"No JPEG or RW2 among the latest files on the card" else "Originals on card: ${found.size}")}
+            }catch(t:Throwable){post(token,cam){message("GH5 files: ${t.message}")}}
             finally{post(token,cam){filesLoading=false}}
         }
     }
     fun download(item:CameraObject){
         if(transferBusy)return
-        if(Build.VERSION.SDK_INT<29){message("Сохранение оригиналов доступно с Android 10");return}
+        if(Build.VERSION.SDK_INT<29){message("Saving originals requires Android 10 or later");return}
         val token=epoch();val cam=camera() ?: return
-        transferBusy=true;transferText="${item.name}: подготовка…"
+        transferBusy=true;transferText="${item.name}: preparing…"
         fileIo.execute{
             val resolver=app.contentResolver;var pending:Uri?=null
             try{
-                check(valid(token) && camera()===cam){"Соединение изменилось"}
+                check(valid(token) && camera()===cam){"Connection changed"}
                 val jpeg=item.mime=="image/jpeg"
                 val values=ContentValues().apply{
                     put(MediaStore.MediaColumns.DISPLAY_NAME,item.name)
@@ -162,7 +162,7 @@ class RemoteCameraController(
                     put(MediaStore.MediaColumns.IS_PENDING,1)
                 }
                 val uri=resolver.insert(if(jpeg)MediaStore.Images.Media.EXTERNAL_CONTENT_URI else MediaStore.Downloads.EXTERNAL_CONTENT_URI,values)
-                    ?: error("Не удалось создать файл")
+                    ?: error("Could not create file")
                 pending=uri
                 val digest=MessageDigest.getInstance("SHA-256");var lastPost=0L
                 resolver.openOutputStream(uri,"w")?.use { output ->
@@ -172,14 +172,14 @@ class RemoteCameraController(
                         if(now-lastPost>=200 || bytes==item.bytes){lastPost=now;post(token,cam){transferText="${item.name}: ${bytes*100/item.bytes}%"}}
                     }
                     stream.flush()
-                } ?: error("Не удалось открыть файл")
-                check(valid(token) && camera()===cam){"Загрузка отменена"}
+                } ?: error("Could not open file")
+                check(valid(token) && camera()===cam){"Download canceled"}
                 resolver.update(uri,ContentValues().apply{put(MediaStore.MediaColumns.IS_PENDING,0)},null,null)
                 pending=null
                 val hash=digest.digest().joinToString(""){"%02x".format(it)}
-                PtpLog.add("Оригинал ${item.name}: ${item.bytes} байт SHA256=$hash")
-                post(token,cam){downloadedUri=uri;downloadedMime=item.mime;transferText="${item.name}: сохранён оригинал";message(transferText)}
-            }catch(t:Throwable){pending?.let{runCatching{resolver.delete(it,null,null)}};post(token,cam){transferText="Загрузка: ${t.message}";message(transferText)}}
+                PtpLog.add("Original ${item.name}: ${item.bytes} bytes SHA256=$hash")
+                post(token,cam){downloadedUri=uri;downloadedMime=item.mime;transferText="${item.name}: original saved";message(transferText)}
+            }catch(t:Throwable){pending?.let{runCatching{resolver.delete(it,null,null)}};post(token,cam){transferText="Download: ${t.message}";message(transferText)}}
             finally{main.post{transferBusy=false}}
         }
     }
@@ -201,7 +201,7 @@ class RemoteCameraController(
             post(token,cam){telemetry=read.copy(battery=read.battery ?: if(!slow)telemetry.battery else null,
                 focalLength=read.focalLength ?: if(!slow)telemetry.focalLength else null)
                 if(read.recording==true)onRecording()}
-        }catch(t:Throwable){PtpLog.add("Телеметрия GH5: ${t.message}")}
+        }catch(t:Throwable){PtpLog.add("GH5 telemetry: ${t.message}")}
     },1200,1000,TimeUnit.MILLISECONDS)
 
     fun reset(){previousCamera=null;refreshWanted=true;properties=emptyMap();telemetry=CameraTelemetry();focusBusy=false;filesLoading=false;focusTarget=null;assistTarget=savedAssist();pickAssistArea=null;files=emptyList();filesChanged=false}

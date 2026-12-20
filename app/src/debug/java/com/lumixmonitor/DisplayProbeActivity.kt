@@ -39,11 +39,11 @@ class DisplayProbeActivity:Activity(){
         root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(Color.BLACK)}
         setContentView(root)
         val controls=LinearLayout(this)
-        for((label,value) in listOf("GH5 JPEG" to "display-reference.jpg","VIDEO" to "footage-reference.png","Оба" to "split","Canvas" to "canvas","GPU" to "gpu")){
+        for((label,value) in listOf("GH5 JPEG" to "display-reference.jpg","VIDEO" to "footage-reference.png","Both" to "split","Canvas" to "canvas","GPU" to "gpu")){
             controls.addView(Button(this).apply{text=label;setOnClickListener{if(value.contains('.'))fileName=value else mode=value;showImage()}},LinearLayout.LayoutParams(0,dp(45),1f))
         }
         root.addView(controls)
-        controls.addView(Button(this).apply{text="30 FPS";setOnClickListener{animate=!animate;text=if(animate)"30 FPS" else "СТОП"}},LinearLayout.LayoutParams(0,dp(45),1f))
+        controls.addView(Button(this).apply{text="30 FPS";setOnClickListener{animate=!animate;text=if(animate)"30 FPS" else "STOP"}},LinearLayout.LayoutParams(0,dp(45),1f))
         images=LinearLayout(this)
         root.addView(images,LinearLayout.LayoutParams(-1,0,1f))
         showImage()
@@ -67,7 +67,7 @@ class DisplayProbeActivity:Activity(){
         images.removeAllViews()
         for(gpu in if(mode=="split")listOf(false,true) else listOf(mode=="gpu")){
             val column=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-            column.addView(TextView(this).apply{text=if(gpu)"GLES / SurfaceView" else "Android Canvas · исходный Bitmap";setTextColor(Color.WHITE);gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(28)))
+            column.addView(TextView(this).apply{text=if(gpu)"GLES / SurfaceView" else "Android Canvas · original bitmap";setTextColor(Color.WHITE);gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(28)))
             val holder=FrameLayout(this)
             column.addView(holder,LinearLayout.LayoutParams(-1,0,1f))
             images.addView(column,LinearLayout.LayoutParams(0,-1,1f))

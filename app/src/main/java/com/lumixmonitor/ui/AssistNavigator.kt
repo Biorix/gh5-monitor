@@ -47,8 +47,8 @@ internal fun AssistNavigator(r:RemoteCameraController,quarterTurns:Int,modifier:
         r.moveAssist((sensor.first*1000).toInt(),(sensor.second*1000).toInt())
     })
     Column(modifier.background(Color(0xE614191E),RoundedCornerShape(7.dp)).padding(6.dp),horizontalAlignment=Alignment.CenterHorizontally){
-        Text("Область MF",color=accent,fontSize=10.sp)
-        Canvas(Modifier.fillMaxWidth().height(65.dp).semantics{contentDescription="Навигатор лупы GH5"}
+        Text("MF area",color=accent,fontSize=10.sp)
+        Canvas(Modifier.fillMaxWidth().height(65.dp).semantics{contentDescription="GH5 MF Assist navigator"}
             .pointerInput(Unit){detectTapGestures{target(it,size.width.toFloat(),size.height.toFloat())}}
             .pointerInput(Unit){detectDragGestures{change,_->change.consume();target(change.position,size.width.toFloat(),size.height.toFloat())}}){
             drawRect(accent.copy(alpha=.7f),style=Stroke(1.dp.toPx()))
@@ -61,21 +61,21 @@ internal fun AssistNavigator(r:RemoteCameraController,quarterTurns:Int,modifier:
                 drawLine(accent,c-Offset(0f,9.dp.toPx()),c+Offset(0f,9.dp.toPx()))
             }
         }
-        Text(if(point==null)"GH5: позиция неизвестна" else "Задано телефоном",color=Color(0xFF9CA9B5),fontSize=8.sp)
+        Text(if(point==null)"GH5 position unknown" else "Set on phone",color=Color(0xFF9CA9B5),fontSize=8.sp)
         if(showScale)Row(Modifier.fillMaxWidth()){
             listOf(false to "−1×",true to "+1×").forEach{(increase,label)->
-                Box(Modifier.weight(1f).height(48.dp).semantics{contentDescription=if(increase)"Лупа + +1×" else "Лупа − −1×"}.repeatPress(scaleEnabled){r.stepAssist(increase)},contentAlignment=Alignment.Center){Text(label,color=if(scaleEnabled)accent else Color.Gray,fontSize=18.sp)}
+                Box(Modifier.weight(1f).height(48.dp).semantics{contentDescription=if(increase)"Increase MF Assist by 1×" else "Decrease MF Assist by 1×"}.repeatPress(scaleEnabled){r.stepAssist(increase)},contentAlignment=Alignment.Center){Text(label,color=if(scaleEnabled)accent else Color.Gray,fontSize=18.sp)}
             }
         }
         @Composable fun arrow(label:String,glyph:String,dx:Float,dy:Float){
             Box(Modifier.size(48.dp).semantics{contentDescription=label}.repeatPress{r.nudgeAssist(dx,dy,quarterTurns)},contentAlignment=Alignment.Center){Text(glyph,color=accent,fontSize=22.sp)}
         }
-        arrow("Область MF вверх","▲",0f,-.04f)
+        arrow("Move MF area up","▲",0f,-.04f)
         Row(verticalAlignment=Alignment.CenterVertically){
-            arrow("Область MF влево","◀",-.04f,0f)
-            Box(Modifier.size(48.dp).semantics{contentDescription="Область MF в центр"}.repeatPress{r.moveAssist(500,500)},contentAlignment=Alignment.Center){Text("◎",color=accent,fontSize=22.sp)}
-            arrow("Область MF вправо","▶",.04f,0f)
+            arrow("Move MF area left","◀",-.04f,0f)
+            Box(Modifier.size(48.dp).semantics{contentDescription="Center MF area"}.repeatPress{r.moveAssist(500,500)},contentAlignment=Alignment.Center){Text("◎",color=accent,fontSize=22.sp)}
+            arrow("Move MF area right","▶",.04f,0f)
         }
-        arrow("Область MF вниз","▼",0f,.04f)
+        arrow("Move MF area down","▼",0f,.04f)
     }
 }

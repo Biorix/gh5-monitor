@@ -27,35 +27,35 @@ data class CubeLut(val title: String, val size: Int, val domainMin: FloatArray,
             var max = floatArrayOf(1f,1f,1f)
             reader.buffered().forEachLine { raw ->
                 characters += raw.length
-                require(characters <= 16_000_000 && raw.length <= 4096) { "Слишком большой LUT" }
+                require(characters <= 16_000_000 && raw.length <= 4096) { "LUT is too large" }
                 val line = raw.substringBefore('#').trim().removePrefix("\uFEFF")
                 if (line.isEmpty()) return@forEachLine
                 val parts = line.split(Regex("\\s+"))
                 fun triple(): FloatArray {
-                    require(parts.size == 4) { "Неверный DOMAIN" }
+                    require(parts.size == 4) { "Invalid DOMAIN" }
                     return FloatArray(3) { parts[it+1].toFloat().also { v -> require(v.isFinite()) } }
                 }
                 when (parts[0]) {
                     "TITLE" -> title = line.substringAfter("TITLE").trim().trim('"').take(80)
-                    "LUT_1D_SIZE" -> error("Нужен 3D LUT, не 1D")
+                    "LUT_1D_SIZE" -> error("A 3D LUT is required")
                     "LUT_3D_SIZE" -> {
-                        require(size == 0 && parts.size == 2) { "Повторный размер LUT" }
+                        require(size == 0 && parts.size == 2) { "Duplicate LUT size" }
                         size = parts[1].toInt()
-                        require(size in 2..64) { "Поддерживается LUT от 2 до 64" }
+                        require(size in 2..64) { "Supported LUT sizes are 2 to 64" }
                         values = FloatArray(size*size*size*3)
                     }
                     "DOMAIN_MIN" -> min = triple()
                     "DOMAIN_MAX" -> max = triple()
                     else -> {
-                        val output = requireNotNull(values) { "Сначала должен быть LUT_3D_SIZE" }
-                        require(parts.size == 3 && at+3 <= output.size) { "Неверное число значений LUT" }
-                        for (part in parts) output[at++] = part.toFloat().also { require(it.isFinite()) { "Нечисловое значение LUT" } }
+                        val output = requireNotNull(values) { "LUT_3D_SIZE must appear first" }
+                        require(parts.size == 3 && at+3 <= output.size) { "Invalid number of LUT values" }
+                        for (part in parts) output[at++] = part.toFloat().also { require(it.isFinite()) { "Non-finite LUT value" } }
                     }
                 }
             }
-            val output = requireNotNull(values) { "Нет LUT_3D_SIZE" }
-            require(at == output.size) { "LUT обрезан: $at из ${output.size}" }
-            require((0..2).all { max[it] > min[it] }) { "Неверный диапазон DOMAIN" }
+            val output = requireNotNull(values) { "Missing LUT_3D_SIZE" }
+            require(at == output.size) { "Incomplete LUT: $at of ${output.size} values" }
+            require((0..2).all { max[it] > min[it] }) { "Invalid DOMAIN range" }
             return CubeLut(title,size,min,max,output)
         }
     }

@@ -19,14 +19,14 @@ internal class PtpBulkReader(
         val payloadLength = header.length.toLong() - PtpContainer.HEADER_SIZE
         if (payloadLength < 0 || payloadLength > maxBytes ||
             header.length > PtpContainer.MAX_CONTAINER_BYTES) {
-            throw PtpException("некорректная длина PTP-контейнера: ${header.length}")
+            throw PtpException("Invalid PTP container length: ${header.length}")
         }
         val payload = ByteArray(payloadLength.toInt())
         readFully(payload, timeoutMs, attempts, header = false)
         if (position < limit) {
             bufferedResponses++
             if (bufferedResponses <= 3 || bufferedResponses % 100 == 0) {
-                onWait("PTP: сохранён хвост USB-пакета (${limit - position} байт), случаев $bufferedResponses")
+                onWait("PTP: buffered trailing USB data (${limit - position} bytes), occurrences: $bufferedResponses")
             }
         }
         return PtpContainer(header.type, header.code, header.transactionId, payload)
@@ -54,9 +54,9 @@ internal class PtpBulkReader(
             val start = System.nanoTime()
             val count = transfer(buffer, request, timeoutMs)
             val elapsedMs = (System.nanoTime() - start) / 1_000_000
-            if (count > request) throw PtpException("USB вернул больше запрошенного")
+            if (count > request) throw PtpException("USB returned more bytes than requested")
             if (count > 0) {
-                if (elapsedMs >= 100) onWait("USB SLOW IN: $count/$request байт за ${elapsedMs}мс")
+                if (elapsedMs >= 100) onWait("USB SLOW IN: $count/$request bytes in ${elapsedMs} ms")
                 position = 0
                 limit = count
                 return
@@ -65,14 +65,14 @@ internal class PtpBulkReader(
             if (count == 0 && ++emptyReads <= 8) {
                 zeroPackets++
                 if (zeroPackets <= 3 || zeroPackets % 100 == 0) {
-                    onWait("USB ZLP: $zeroPackets, ожидание ${elapsedMs}мс")
+                    onWait("USB ZLP: $zeroPackets, waited ${elapsedMs} ms")
                 }
                 continue
             }
             failures++
-            onWait("USB IN: $count байт за ${elapsedMs}мс, попытка $failures/$attempts")
+            onWait("USB IN: $count bytes in ${elapsedMs} ms, attempt $failures/$attempts")
             if (failures >= attempts || emptyReads > 8) {
-                throw PtpTimeoutException("камера не ответила на USB IN (${elapsedMs}мс, попыток $failures)")
+                throw PtpTimeoutException("Camera did not respond to USB IN (${elapsedMs} ms, $failures attempts)")
             }
         }
     }

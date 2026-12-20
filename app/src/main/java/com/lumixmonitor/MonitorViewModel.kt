@@ -104,20 +104,20 @@ enum class SettingKind(
     val valueSize: Int,
 ) {
     ISO("ISO", LumixProp.ISO, LumixProp.ISO_PARAM, 4),
-    SHUTTER("Выдержка", LumixProp.SHUTTER_SPEED, LumixProp.SHUTTER_SPEED_PARAM, 4),
-    APERTURE("Диафрагма", LumixProp.APERTURE, LumixProp.APERTURE_PARAM, 2),
+    SHUTTER("Shutter speed", LumixProp.SHUTTER_SPEED, LumixProp.SHUTTER_SPEED_PARAM, 4),
+    APERTURE("Aperture", LumixProp.APERTURE, LumixProp.APERTURE_PARAM, 2),
     EXPOSURE("EV", LumixProp.EXPOSURE, LumixProp.EXPOSURE_PARAM, 2),
-    WHITE_BALANCE("ББ", LumixProp.WHITE_BALANCE, LumixProp.WHITE_BALANCE_PARAM, 2),
-    PHOTO_STYLE("Стиль", LumixProp.PHOTO_STYLE, LumixProp.PHOTO_STYLE_PARAM, 2),
+    WHITE_BALANCE("WB", LumixProp.WHITE_BALANCE, LumixProp.WHITE_BALANCE_PARAM, 2),
+    PHOTO_STYLE("Photo Style", LumixProp.PHOTO_STYLE, LumixProp.PHOTO_STYLE_PARAM, 2),
     // Соотношение сторон: камера режет под него кадр liveview, поэтому именно
     // оно определяет, какое разрешение она реально отдаёт.
-    ASPECT("Кадр", LumixProp.IMAGE_MODE_ASPECT, LumixProp.IMAGE_MODE_ASPECT, 2),
-    QUALITY("Формат", LumixProp.IMAGE_MODE_QUALITY, LumixProp.IMAGE_MODE_QUALITY, 2),
+    ASPECT("Framing", LumixProp.IMAGE_MODE_ASPECT, LumixProp.IMAGE_MODE_ASPECT, 2),
+    QUALITY("Format", LumixProp.IMAGE_MODE_QUALITY, LumixProp.IMAGE_MODE_QUALITY, 2),
     // Режим и зона автофокуса. Свойство AF_AREA (0x02000070) камера отдаёт
     // составной структурой из вложенных описаний, поэтому читаем и пишем
     // каждое под-свойство напрямую: у них обычный формат со списком значений.
-    AF_MODE("AF-режим", LumixProp.AF_AREA_MODE_PARAM, LumixProp.AF_AREA_MODE_PARAM, 2),
-    AF_ZONE("AF-зона", LumixProp.AF_AREA_AREA_PARAM, LumixProp.AF_AREA_AREA_PARAM, 2),
+    AF_MODE("AF mode", LumixProp.AF_AREA_MODE_PARAM, LumixProp.AF_AREA_MODE_PARAM, 2),
+    AF_ZONE("AF area", LumixProp.AF_AREA_AREA_PARAM, LumixProp.AF_AREA_AREA_PARAM, 2),
 }
 
 /**
@@ -232,7 +232,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         private set
     var cameraBattery by mutableStateOf<Int?>(null)
         private set
-    var recordCommand by mutableStateOf("Статус записи GH5 не получен")
+    var recordCommand by mutableStateOf("GH5 recording status unavailable")
         private set
     var selectedPage by mutableStateOf(preferences.getString("page","frame") ?: "frame")
         private set
@@ -250,7 +250,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
     val previewTools:MonitorTools get()=if(neutralPreview)tools.copy(lutEnabled=false,falseColor=false,focusPeaking=false,zebra=false) else tools
     val previewCalibration:DisplayCalibration get()=if(neutralPreview)DisplayCalibration() else displayCalibration
     fun capturePreviewDiagnosis(stage:String){
-        if(isDemo){statusText="Для сравнения нужна подключённая GH5";return}
+        if(isDemo){statusText="Connect a GH5 to compare previews";return}
         val app=getApplication<Application>()
         val state=org.json.JSONObject().put("version",BuildConfig.VERSION_NAME).put("cameraModel",cameraModel)
             .put("neutralPreview",neutralPreview).put("calibrationEnabled",displayCalibration.enabled)
@@ -267,8 +267,6 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
     private val featureEpoch=AtomicLong()
     private val lutEpoch=AtomicLong()
     private var demoFeed:DemoFeed?=null
-    private var referenceRestore:Pair<MonitorTools,DisplayCalibration>?=null
-    private val frameProbeRequested=AtomicBoolean()
     @Volatile private var previewRecorder:PreviewRecorder?=null
     var proxyRecording by mutableStateOf(false)
         private set
@@ -289,7 +287,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         val file=File(getApplication<Application>().filesDir,"viewing.cube")
-        if(file.exists())featureIo.execute { try { val lut=file.reader().use{CubeLut.parse(it,file.name)};mainHandler.post{viewingLut=lut} } catch(t:Throwable){PtpLog.add("LUT не загружен: ${t.message}")} }
+        if(file.exists())featureIo.execute { try { val lut=file.reader().use{CubeLut.parse(it,file.name)};mainHandler.post{viewingLut=lut} } catch(t:Throwable){PtpLog.add("Could not load LUT: ${t.message}")} }
     }
 
     var liveviewModes by mutableStateOf<List<LiveviewSetting>>(emptyList())
@@ -311,7 +309,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
     var probeReport by mutableStateOf<String?>(null)
         private set
 
-    var statusText by mutableStateOf("Камера не подключена")
+    var statusText by mutableStateOf("Camera disconnected")
         private set
 
     var lastError by mutableStateOf<String?>(null)
@@ -330,8 +328,8 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
 
     /** Подсказка, которую стоит показать, если камера не найдена в режиме тетеринга. */
     val tetherHint: String
-        get() = "Проверьте на камере: Меню → USB → режим «PC(Tether)». " +
-            "В режиме «PC(Storage)» камера не отвечает по PTP."
+        get() = "On the camera, select Menu → USB → PC(Tether). " +
+            "In PC(Storage) mode, the camera does not respond to PTP."
 
     // -------------------------------------------------------------- действия
 
@@ -346,9 +344,9 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         val token = generation.incrementAndGet()
         connectionState = ConnectionState.Connecting
         lastError = null
-        statusText = "Запрос доступа к USB…"
+        statusText = "Requesting USB access…"
         lastDevice = device
-        PtpLog.add("=== подключение: ${device.deviceName} ===")
+        PtpLog.add("=== Connecting: ${device.deviceName} ===")
 
         io.execute {
             releaseQuietly(graceful = true)
@@ -372,14 +370,14 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         permissionPending = false
         connectionState = ConnectionState.Connecting
         lastError = null
-        statusText = "Переподключение…"
-        PtpLog.add("=== переподключение ===")
+        statusText = "Reconnecting…"
+        PtpLog.add("=== Reconnecting ===")
         io.execute {
             releaseQuietly(graceful = true)
             if (!isCurrent(token)) return@execute
             val device = findCurrentDevice()
             if (device == null) {
-                statusText = "Ожидание камеры — вернитесь к съёмке на GH5"
+                statusText = "Waiting for camera. Return to shooting mode on the GH5."
             } else requestOpen(device, token)
         }
     }
@@ -410,8 +408,8 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                         permissionPending = false
                         wantConnection = false
                         preferences.edit().putBoolean("auto_reconnect", false).apply()
-                        connectionState = ConnectionState.Failed("Доступ к USB не выдан")
-                        statusText = "Доступ к USB не выдан"
+                        connectionState = ConnectionState.Failed("USB access denied")
+                        statusText = "USB access denied"
                     } else io.execute {
                         if (isCurrent(token)) openCamera(device, token)
                     }
@@ -419,9 +417,9 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             } catch (t: Throwable) {
                 if (isCurrent(token)) {
                     permissionPending = false
-                    connectionState = ConnectionState.Failed("Камера временно недоступна")
-                    statusText = "Ожидание камеры; повторное подключение автоматически"
-                    PtpLog.add("запрос USB-доступа: ${t.message}")
+                    connectionState = ConnectionState.Failed("Camera temporarily unavailable")
+                    statusText = "Waiting for camera. Reconnection is automatic."
+                    PtpLog.add("USB access request: ${t.message}")
                 }
             }
         }
@@ -443,10 +441,10 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             if (transport != null) {
                 generation.incrementAndGet()
                 releaseQuietly()
-                PtpLog.add("USB-камера исчезла — ожидаю повторного появления")
+                PtpLog.add("USB camera disconnected. Waiting for it to reappear.")
             }
             connectionState = ConnectionState.Connecting
-            statusText = "Ожидание камеры — вернитесь к съёмке на GH5"
+            statusText = "Waiting for camera. Return to shooting mode on the GH5."
             return
         }
         if (transport?.isSynchronized == false) {
@@ -454,7 +452,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             releaseQuietly()
             connectionState = ConnectionState.Failed(USB_REPLUG_HINT)
             statusText = USB_REPLUG_HINT
-            PtpLog.add("Восстановление приостановлено до смены USB-устройства: незавершённая PTP-транзакция")
+            PtpLog.add("Recovery paused until USB device changes: unfinished PTP transaction")
             return
         }
         val now = SystemClock.elapsedRealtime()
@@ -463,9 +461,9 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             device.deviceName == lastDevice?.deviceName) return
 
         val token = generation.incrementAndGet()
-        PtpLog.add("=== автоматическое восстановление USB ===")
+        PtpLog.add("=== Automatic USB recovery ===")
         connectionState = ConnectionState.Connecting
-        statusText = "Восстановление связи — ожидание режима съёмки…"
+        statusText = "Reconnecting. Waiting for shooting mode…"
         releaseQuietly()
         requestOpen(device, token)
     }
@@ -494,7 +492,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             if (!isCurrent(token)) return
             frame = null
             latestCameraJpeg=null;heldCameraJpeg=null
-            heldFrame=null;scopes=null;cameraBattery=null;recordCommand="Статус записи GH5 не получен"
+            heldFrame=null;scopes=null;cameraBattery=null;recordCommand="GH5 recording status unavailable"
             viewTransform=ViewTransform()
             featureEpoch.incrementAndGet()
             frameCount = 0
@@ -509,7 +507,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             performanceText = ""
             activeLiveviewMode = null
             liveviewModes = emptyList()
-            statusText = "Открытие PTP-соединения…"
+            statusText = "Opening PTP connection…"
             val newTransport = connector.open(device)
             transport = newTransport
 
@@ -517,14 +515,14 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             newCamera.onObjectAdded = { if(isCurrent(token))remoteControl.newObject() }
             newCamera.onDevicePropChanged = propChanged@ { propCode ->
                 if (!isCurrent(token)) return@propChanged
-                Log.d(TAG, "камера изменила свойство 0x%08X".format(propCode))
+                Log.d(TAG, "Camera property changed: 0x%08X".format(propCode))
                 scheduleSettingsRefresh(propCode)
                 if((propCode and 0xfffffff0.toInt()) in com.lumixmonitor.lumix.RemoteSetting.groups)remoteControl.requestRefresh()
             }
 
-            statusText = "Открытие сессии…"
+            statusText = "Opening session…"
             newCamera.open()
-            if (!isCurrent(token)) throw CancellationException("подключение отменено")
+            if (!isCurrent(token)) throw CancellationException("Connection canceled")
             camera = newCamera
             cameraModel = newCamera.deviceInfo?.displayName
             captureFeedback=""
@@ -533,7 +531,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             val modes = try {
                 newCamera.getRecommendedLiveviewSettings()
             } catch (t: Throwable) {
-                Log.w(TAG, "не удалось получить список режимов liveview", t)
+                Log.w(TAG, "Could not read supported live view modes", t)
                 emptyList()
             }
             liveviewModes = modes
@@ -542,7 +540,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             // До запуска камера записанный режим сбрасывает: проверка живью
             // показала, что при обратном порядке вместо 1024x576 она отдаёт
             // 640x360 — младший режим по умолчанию.
-            statusText = "Включение liveview…"
+            statusText = "Starting live view…"
             newCamera.startLiveview()
             recovery.opened(SystemClock.elapsedRealtime())
             startLiveviewLoop(newCamera)
@@ -558,16 +556,16 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
 
-            if (!isCurrent(token)) throw CancellationException("подключение отменено")
+            if (!isCurrent(token)) throw CancellationException("Connection canceled")
             connectionState = ConnectionState.Connected(device.deviceName)
             lastError = null
-            statusText = "Подключено"
+            statusText = "Connected"
             refreshSettings()
         } catch (t: Throwable) {
-            Log.e(TAG, "не удалось подключиться", t)
+            Log.e(TAG, "Connection failed", t)
             // Причина отказа обязательно попадает в журнал: logcat недоступен,
             // пока камера занимает единственный USB-порт телефона.
-            PtpLog.add("подключение не удалось: ${t.javaClass.simpleName}: ${t.message}")
+            PtpLog.add("Connection failed: ${t.javaClass.simpleName}: ${t.message}")
             t.stackTrace.take(8).forEach { frame -> PtpLog.add("    at $frame") }
             if (transport?.isSynchronized == false && findCurrentDevice()?.deviceName == device.deviceName) {
                 recovery.blockUntilUsbChanges(device.deviceName)
@@ -575,8 +573,8 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             releaseQuietly()
             if (!isCurrent(token)) return
             lastError = if (recovery.requiresUsbChange) USB_REPLUG_HINT else t.message
-            connectionState = ConnectionState.Failed(lastError ?: "Неизвестная ошибка")
-            statusText = if (recovery.requiresUsbChange) USB_REPLUG_HINT else "Ожидание камеры; повторное подключение автоматически"
+            connectionState = ConnectionState.Failed(lastError ?: "Unknown error")
+            statusText = if (recovery.requiresUsbChange) USB_REPLUG_HINT else "Waiting for camera. Reconnection is automatic."
         }
     }
 
@@ -588,13 +586,13 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         val token = generation.incrementAndGet()
         permissionPending = false
         connectionState = ConnectionState.Connecting
-        statusText = "Завершение сеанса GH5 — дождитесь закрытия соединения…"
+        statusText = "Ending GH5 session. Wait for the connection to close…"
         io.execute {
             releaseQuietly(graceful = true)
             mainHandler.post {
                 if (generation.get() == token && !wantConnection && !disposed) {
                     connectionState = ConnectionState.Disconnected
-                    if (!isDemo) statusText = "Соединение закрыто"
+                    if (!isDemo) statusText = "Connection closed"
                 }
             }
         }
@@ -630,24 +628,24 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                 val drained = previousLoop?.stopGracefully() ?: true
                 if (drained && previousTransport.isSynchronized && findCurrentDevice() != null) {
                     if (endFocusAssist) previousCamera.setNativeFocusAssist(false)
-                    PtpLog.add("Штатное отключение: кадр завершён, останавливаю liveview и закрываю сессию")
+                    PtpLog.add("Frame complete. Stopping live view and closing the session.")
                     val stopped = previousCamera.stopLiveview()
                     if (stopped && previousTransport.isSynchronized) previousCamera.close()
-                } else PtpLog.add("Штатное завершение невозможно: команда в полёте или USB недоступен")
+                } else PtpLog.add("Could not close session cleanly: command in progress or USB unavailable")
             } catch (t: Throwable) {
-                PtpLog.add("штатное завершение сессии: ${t.message}")
+                PtpLog.add("Closing session: ${t.message}")
             }
         }
         try {
             // Stop accepting transactions and release the handle, without more camera commands.
             previousTransport?.close()
         } catch (t: Throwable) {
-            Log.w(TAG, "закрытие транспорта", t)
+            Log.w(TAG, "Closing transport", t)
         }
         try {
             previousLoop?.stop(join = true)
         } catch (t: Throwable) {
-            Log.w(TAG, "остановка потока", t)
+            Log.w(TAG, "Stopping stream", t)
         }
     }
 
@@ -714,7 +712,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                 afZone = afZoneDesc?.let { describeOpaque(LumixTables.afZone, it) } ?: "—",
             )
         } catch (t: Throwable) {
-            Log.w(TAG, "не удалось прочитать настройки", t)
+            Log.w(TAG, "Could not read settings", t)
         }
     }
 
@@ -727,46 +725,46 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
 
     fun capture() {
         if(capturePending)return
-        if(isDemo){captureFeedback="DEMO: спуск камеры, фото/видео зависит от режима GH5";return}
+        if(isDemo){captureFeedback="DEMO: GH5 shooting mode determines whether the shutter takes a photo or starts video";return}
         val token=generation.get()
-        if(camera==null){captureFeedback="Подключите GH5 для спуска затвора";return}
+        if(camera==null){captureFeedback="Connect a GH5 to release the shutter";return}
         capturePending=true
-        captureFeedback="Спуск затвора…"
+        captureFeedback="Releasing shutter…"
         io.execute {
             try {
                 if(!isCurrent(token))return@execute
                 val cam=camera ?: return@execute
                 val accepted=cam.capture()
                 if(isCurrent(token)){
-                    captureFeedback=if(accepted)"GH5 приняла команду спуска" else "GH5 не приняла спуск: проверьте режим и карту памяти"
+                    captureFeedback=if(accepted)"GH5 accepted the shutter command" else "GH5 rejected the shutter command. Check shooting mode and memory card."
                     statusText=captureFeedback
                     PtpLog.add(captureFeedback)
                 }
             }catch(t:Throwable){
-                if(isCurrent(token)){captureFeedback="Спуск: ${t.message}";lastError=t.message}
+                if(isCurrent(token)){captureFeedback="Shutter: ${t.message}";lastError=t.message}
             }finally{capturePending=false}
         }
     }
 
-    fun autoFocus() = onIo("Автофокус") { it.autoFocus() }
+    fun autoFocus() = onIo("Autofocus") { it.autoFocus() }
 
-    fun focusNear(speed: Int) = onIo("Фокус ближе") { it.manualFocus("near", speed) }
+    fun focusNear(speed: Int) = onIo("Focus nearer") { it.manualFocus("near", speed) }
 
-    fun focusFar(speed: Int) = onIo("Фокус дальше") { it.manualFocus("far", speed) }
+    fun focusFar(speed: Int) = onIo("Focus farther") { it.manualFocus("far", speed) }
 
     fun setIso(value: Int) = onIo("ISO $value") { it.setIso(value) }
 
-    fun setShutterSpeed(text: String) = onIo("Выдержка $text") { it.setShutterSpeed(text) }
+    fun setShutterSpeed(text: String) = onIo("Shutter speed $text") { it.setShutterSpeed(text) }
 
-    fun setAperture(fNumber: Double) = onIo("Диафрагма $fNumber") {
+    fun setAperture(fNumber: Double) = onIo("Aperture $fNumber") {
         it.setAperture(fNumber)
     }
 
-    fun setExposureCompensation(text: String) = onIo("Экспокоррекция $text") {
+    fun setExposureCompensation(text: String) = onIo("Exposure compensation $text") {
         it.setExposureCompensation(text)
     }
 
-    fun setWhiteBalance(code: Int) = onIo("Баланс белого") { it.setWhiteBalance(code) }
+    fun setWhiteBalance(code: Int) = onIo("White balance") { it.setWhiteBalance(code) }
 
     fun setPhotoStyle(code: Int) = onIo("Photo Style") { it.setPhotoStyle(code) }
 
@@ -781,12 +779,12 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         io.execute {
             val cam = camera ?: return@execute
             try {
-                statusText = "Смена режима liveview на ${setting.label}…"
+                statusText = "Switching live view to ${setting.label}…"
                 val applied = cam.setLiveviewSetting(setting)
                 val actual = try {
                     cam.getCurrentLiveviewSetting()
                 } catch (t: Throwable) {
-                    PtpLog.add("чтение текущего режима не удалось: ${t.message}")
+                    PtpLog.add("Could not read the current mode: ${t.message}")
                     null
                 }
 
@@ -800,15 +798,15 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                         "${selected.width},${selected.height},${selected.frameSize},${selected.fps}").apply()
                 }
                 statusText = when {
-                    !applied -> "Режим ${setting.label}: камера отказала"
+                    !applied -> "${setting.label}: camera rejected the mode"
                     actual != null && actual.pixels != setting.pixels ->
-                        "Камера оставила режим ${actual.label}"
-                    else -> "Режим liveview: ${setting.label}"
+                        "Camera kept ${actual.label}"
+                    else -> "Live view mode: ${setting.label}"
                 }
             } catch (t: Throwable) {
-                Log.w(TAG, "смена режима liveview не удалась", t)
+                Log.w(TAG, "Could not change live view mode", t)
                 lastError = t.message
-                statusText = "Смена режима: ${t.message}"
+                statusText = "Mode change: ${t.message}"
             }
         }
     }
@@ -826,23 +824,6 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             )
         }
 
-    /** Bounded debug requests: only live-view size, never sensor/record settings. */
-    fun probeUsbQuality(preset: String) {
-        if (!BuildConfig.DEBUG || isDemo || camera == null) return
-        val baseline = liveviewModes.maxByOrNull { it.pixels } ?: return
-        val dimensions = when (preset) {
-            "fhd-4x3" -> 1920 to 1440
-            "qhd-4x3" -> 2560 to 1920
-            "uhd-4x3" -> 3840 to 2880
-            "uhd-16x9" -> 3840 to 2160
-            "baseline" -> baseline.width to baseline.height
-            else -> return
-        }
-        PtpLog.add("USB quality probe: $preset; only liveview transfer settings")
-        selectLiveviewMode(LiveviewSetting(dimensions.first, dimensions.second,
-            baseline.frameSize, baseline.fps))
-    }
-
     /**
      * Проверяет, какое разрешение камера отдаёт на самом деле.
      *
@@ -854,9 +835,9 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         io.execute {
             val cam = camera ?: return@execute
             try {
-                probeReport = "Проверка…"
+                probeReport = "Testing…"
                 val report = StringBuilder()
-                PtpLog.add("=== проверка живью ===")
+                PtpLog.add("=== Live view test ===")
 
                 val modes = liveviewModes.ifEmpty {
                     listOf(
@@ -873,7 +854,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                         cam.setLiveviewSetting(mode)
                         lastFrameSize = null
                         Thread.sleep(PROBE_FRAME_WAIT_MS)
-                        val line = "$aspectName + ${mode.label}: кадр ${lastFrameSize ?: "нет"}"
+                        val line = "$aspectName + ${mode.label}: frame ${lastFrameSize ?: "unavailable"}"
                         report.append(line).append('\n')
                         PtpLog.add(line)
                         probeReport = report.toString()
@@ -887,11 +868,11 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                     2,
                     PROBE_ASPECTS.first().first,
                 )
-                statusText = "Проверка живью завершена"
+                statusText = "Live view test complete"
             } catch (t: Throwable) {
-                Log.w(TAG, "проверка живью не удалась", t)
-                PtpLog.add("проверка живью не удалась: ${t.message}")
-                statusText = "Проверка живью: ${t.message}"
+                Log.w(TAG, "Live view test failed", t)
+                PtpLog.add("Live view test failed: ${t.message}")
+                statusText = "Live view test: ${t.message}"
             }
         }
     }
@@ -903,16 +884,16 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
     /** Пишет в журнал списки допустимых значений по всем настройкам. */
     fun logAllowedValues() {        io.execute {
             val cam = camera ?: return@execute
-            PtpLog.add("=== допустимые значения ===")
+            PtpLog.add("=== Allowed values ===")
             SettingKind.values().forEach { kind ->
                 try {
                     val desc = cam.getDevicePropDesc(kind.propCode, kind.valueSize)
                     if (desc == null) {
-                        PtpLog.add("${kind.label}: камера не ответила")
+                        PtpLog.add("${kind.label}: camera did not respond")
                     } else {
                         PtpLog.add(
-                            "${kind.label}: текущее=${describeValue(kind, desc.current)}, " +
-                                "варианты=[${desc.allowed.joinToString(",")}]",
+                            "${kind.label}: current=${describeValue(kind, desc.current)}, " +
+                                "choices=[${desc.allowed.joinToString(",")}]",
                         )
                     }
                 } catch (t: Throwable) {
@@ -932,15 +913,15 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
     fun dumpAfStructure() {
         io.execute {
             val cam = camera ?: return@execute
-            PtpLog.add("=== структура автофокуса ===")
+            PtpLog.add("=== Autofocus structure ===")
             AF_PROP_CODES.forEach { code ->
                 try {
                     val raw = cam.getDevicePropDescRaw(code)
                     if (raw == null) {
-                        PtpLog.add("0x%08X: камера не ответила".format(code))
+                        PtpLog.add("0x%08X: camera did not respond".format(code))
                     } else {
                         PtpLog.add(
-                            "0x%08X (%d байт): %s".format(
+                            "0x%08X (%d bytes): %s".format(
                                 code,
                                 raw.size,
                                 raw.joinToString(" ") { "%02X".format(it) },
@@ -951,7 +932,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                     PtpLog.add("0x%08X: %s".format(code, t.message))
                 }
             }
-            statusText = "Структура автофокуса записана в журнал"
+            statusText = "Autofocus structure written to the log"
         }
     }
 
@@ -972,20 +953,20 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             val actual = try {
                 cam.getCurrentLiveviewSetting()
             } catch (t: Throwable) {
-                PtpLog.add("чтение режима живью не удалось: ${t.message}")
+                PtpLog.add("Could not read live view mode: ${t.message}")
                 null
             }
 
             if (actual != null && actual.pixels >= best.pixels) {
                 activeLiveviewMode = actual
                 lastFrameSize = null
-                PtpLog.add("режим живью: ${actual.label}")
+                PtpLog.add("Live view mode: ${actual.label}")
                 return
             }
 
             PtpLog.add(
-                "режим живью: попытка ${attempt + 1} из $LIVEVIEW_MODE_ATTEMPTS — " +
-                    "камера сообщила ${actual?.label ?: "нет ответа"}",
+                "Live view mode: attempt ${attempt + 1} of $LIVEVIEW_MODE_ATTEMPTS. " +
+                    "Camera reported ${actual?.label ?: "no response"}",
             )
             Thread.sleep(LIVEVIEW_MODE_RETRY_MS)
         }
@@ -1007,20 +988,6 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                     latestCameraJpeg = liveviewFrame.jpeg
                     frame = bitmap
                     previewDiagnosis.offer(bitmap,liveviewFrame.jpeg)
-                    if(frameProbeRequested.compareAndSet(true,false)){
-                        heldFrame=bitmap;heldCameraJpeg=liveviewFrame.jpeg
-                        val jpeg=liveviewFrame.jpeg
-                        val info="${bitmap.width}x${bitmap.height}, ${bitmap.config}, ${bitmap.colorSpace}, premultiplied=${bitmap.isPremultiplied}, calibration=$displayCalibration, tools=$tools"
-                        featureIo.execute{
-                            try{
-                                val dir=getApplication<Application>().filesDir
-                                File(dir,"live-probe-source.jpg").writeBytes(jpeg)
-                                File(dir,"live-probe-decoded.png").outputStream().use{bitmap.compress(Bitmap.CompressFormat.PNG,100,it)}
-                                File(dir,"live-probe-info.txt").writeText(info)
-                                PtpLog.add("LIVE PROBE сохранён: $info")
-                            }catch(t:Throwable){PtpLog.add("LIVE PROBE: ${t.message}")}
-                        }
-                    }
                     previewRecorder?.offer(bitmap,System.nanoTime())
                     analyseFrame()
                     frameCount += 1
@@ -1032,10 +999,10 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             },
             onError = { t ->
                 if (isCurrent(token) && camera === cam && liveview === loop) {
-                    PtpLog.add("поток прерван: ${t.message}; проверка состояния USB")
+                    PtpLog.add("Stream interrupted: ${t.message}. Checking USB.")
                     recovery.streamFailed(SystemClock.elapsedRealtime())
                     lastError = t.message
-                    statusText = "Проверка USB после обрыва…"
+                    statusText = "Checking USB after interruption…"
                 }
             },
             onStats = { text ->
@@ -1044,7 +1011,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             onStopped = {
                 if (isCurrent(token) && camera === cam && liveview === loop) {
                     recovery.streamFailed(SystemClock.elapsedRealtime())
-                    statusText = "Проверка USB после остановки потока…"
+                    statusText = "Checking USB after stream stopped…"
                 }
             },
         )
@@ -1058,7 +1025,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         if (size != lastFrameSize) {
             lastFrameSize = size
             actualFrameSize = size
-            PtpLog.add("кадр liveview: $size")
+            PtpLog.add("Live view frame: $size")
         }
     }
 
@@ -1101,10 +1068,10 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             try {
                 val ok = action(cam)
                 if (!isCurrent(token)) return@execute
-                statusText = if (ok) "$label: выполнено" else "$label: камера отказала"
+                statusText = if (ok) "$label: done" else "$label: camera rejected the command"
                 if (ok) refreshSettings(SettingsRefreshPlan.exposure)
             } catch (t: Throwable) {
-                Log.w(TAG, "$label не удалось", t)
+                Log.w(TAG, "$label failed", t)
                 lastError = t.message
                 statusText = "$label: ${t.message}"
             }
@@ -1155,10 +1122,10 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             cameraFocusAssist = !cameraFocusAssist
             nativePixels = false
             setTransform(if (cameraFocusAssist) 4f else 1f)
-            captureFeedback = "DEMO: имитация лупы GH5"
+            captureFeedback = "DEMO: simulated GH5 MF Assist"
             return
         }
-        if (camera == null) { captureFeedback = "Подключите GH5 для MF Assist"; return }
+        if (camera == null) { captureFeedback = "Connect a GH5 to use MF Assist"; return }
         if(selectingAssist){cancelAssistSelection();return}
         val token = generation.get()
         val enabled = !cameraFocusAssist
@@ -1168,7 +1135,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             selectingAssist=true
             remoteControl.pickAssistArea={x,y->startFocusAssistAt(x,y)}
             nativePixels=false;viewTransform=ViewTransform();heldFrame=null;heldCameraJpeg=null
-            captureFeedback="Выберите область лупы касанием кадра или схемы. Выбор запомнится на телефоне."
+            captureFeedback="Tap the preview or navigator to select an MF Assist area. The phone remembers the selection."
             return
         }
         focusAssistPending = true
@@ -1188,8 +1155,8 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                         heldCameraJpeg = null
                     }
                     captureFeedback = if (accepted) {
-                        if (enabled) "Лупа GH5: увеличение выполняет камера" else "Лупа GH5 выключена"
-                    } else "GH5 не приняла MF Assist: проверьте режим камеры"
+                        if (enabled) "GH5 MF Assist: camera zoom active" else "GH5 MF Assist off"
+                    } else "GH5 rejected MF Assist. Check the camera mode."
                     statusText = captureFeedback
                 }
             } catch (t: Throwable) {
@@ -1214,15 +1181,8 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         analyseFrame(force=true)
     }
 
-    fun requestFrameProbe(){frameProbeRequested.set(true);PtpLog.add("LIVE PROBE: ожидаю следующий кадр камеры")}
-
-    fun startDemo(sourceImage:ByteArray?=null){
+    fun startDemo(){
         disconnect()
-        if(sourceImage!=null){
-            referenceRestore=tools to displayCalibration
-            tools=MonitorTools(showThirds=false,showCenterMarker=false,showLevel=false,showHistogram=false)
-            displayCalibration=DisplayCalibration()
-        }
         demoSettingValues.clear()
         demoSettingValues.putAll(mapOf(SettingKind.ISO to 400,SettingKind.SHUTTER to 60000,
             SettingKind.APERTURE to 50,SettingKind.EXPOSURE to 0,SettingKind.WHITE_BALANCE to 4,
@@ -1230,17 +1190,16 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         captureFeedback=""
         isDemo=true;cameraModel="DEMO";actualFrameSize="1280x720"
         viewTransform=ViewTransform();nativePixels=false;cameraBattery=null
-        settings=CameraSettings(mode="M",iso="400",shutter="1/60",aperture="F5.0",exposureComp="0",whiteBalance="Дневной",photoStyle="Natural",aspect="16:9",afMode="DEMO")
-        statusText=if(sourceImage!=null)"Повтор исходного файла: без USB, LUT и коррекции" else "Демонстрация: камера не используется"
+        settings=CameraSettings(mode="M",iso="400",shutter="1/60",aperture="F5.0",exposureComp="0",whiteBalance="Daylight",photoStyle="Natural",aspect="16:9",afMode="DEMO")
+        statusText="Demo mode without camera"
         val epoch=featureEpoch.incrementAndGet()
-        demoFeed=DemoFeed(sourceImage) { bitmap,roll,pitch,fps ->
+        demoFeed=DemoFeed { bitmap,roll,pitch,fps ->
             if(isDemo && epoch==featureEpoch.get() && demoMailbox.offer(DemoSample(bitmap,roll,pitch,fps,epoch)))mainHandler.post(presentDemo)
         }
     }
 
     fun stopDemo(){
         demoFeed?.close();demoFeed=null
-        referenceRestore?.let{tools=it.first;displayCalibration=it.second};referenceRestore=null
         if(isDemo){isDemo=false;featureEpoch.incrementAndGet();frame=null;heldFrame=null;scopes=null;cameraModel=null;actualFrameSize=null;settings=CameraSettings();performanceText=""}
         demoMailbox.clear();mainHandler.removeCallbacks(presentDemo)
     }
@@ -1307,7 +1266,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             try{
                 val ok=cam.setDevicePropValue(kind.paramCode,kind.valueSize,value)
                 if(isCurrent(token) && sequence.get()==request){
-                    statusText=if(ok)"${kind.label}: подтверждено камерой" else "${kind.label}: камера отказала"
+                    statusText=if(ok)"${kind.label}: confirmed by camera" else "${kind.label}: camera rejected the value"
                     if(ok)refreshSettings(setOf(kind.propCode))
                 }
             }catch(t:Throwable){if(isCurrent(token) && sequence.get()==request)statusText="${kind.label}: ${t.message}"}
@@ -1317,11 +1276,11 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
     fun setKelvin(kelvin:Int){
         if(kelvin !in 2500..10000)return
         if(isDemo){settings=settings.copy(whiteBalance="${kelvin}K");return}
-        onIo("ББ ${kelvin}K"){it.setColorTemperature(kelvin)}
+        onIo("WB ${kelvin}K"){it.setColorTemperature(kelvin)}
     }
 
     fun movie(start:Boolean){
-        if(isDemo){statusText="DEMO: запись на камере не запускается";return}
+        if(isDemo){statusText="DEMO: camera recording unavailable";return}
         val token=generation.get()
         io.execute{
             if(!isCurrent(token))return@execute
@@ -1329,7 +1288,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             try{
                 val accepted=cam.movie(start)
                 if(isCurrent(token)){
-                    recordCommand=if(accepted)"${if(start)"REC" else "STOP"}: команда принята; фактический статус не получен" else "Камера отказала"
+                    recordCommand=if(accepted)"${if(start)"REC" else "STOP"}: command accepted. Recording status unavailable." else "Camera rejected the command"
                     statusText=recordCommand
                 }
             }catch(t:Throwable){if(isCurrent(token)){recordCommand="REC/STOP: ${t.message}";statusText=recordCommand}}
@@ -1337,13 +1296,13 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun probeBattery(){
-        if(isDemo){statusText="DEMO: батарея камеры недоступна";return}
+        if(isDemo){statusText="DEMO: camera battery unavailable";return}
         val token=generation.get()
         io.execute{
             val cam=camera ?: return@execute
             if(!isCurrent(token))return@execute
-            try{val value=cam.batteryLevel();if(isCurrent(token)){cameraBattery=value;statusText=value?.let{"Батарея GH5: $it%"} ?: "GH5 не вернула заряд батареи"}}
-            catch(t:Throwable){if(isCurrent(token))statusText="Батарея: ${t.message}"}
+            try{val value=cam.batteryLevel();if(isCurrent(token)){cameraBattery=value;statusText=value?.let{"GH5 battery: $it%"} ?: "GH5 did not report battery level"}}
+            catch(t:Throwable){if(isCurrent(token))statusText="Battery: ${t.message}"}
         }
     }
 
@@ -1354,8 +1313,8 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                 val app=getApplication<Application>()
                 val text=app.contentResolver.openInputStream(uri)?.bufferedReader()?.use{reader->
                     val out=StringBuilder();val buffer=CharArray(8192);var n=reader.read(buffer)
-                    while(n>=0){require(out.length+n<=16_000_000){"Слишком большой LUT"};out.append(buffer,0,n);n=reader.read(buffer)};out.toString()
-                } ?: error("Файл не открыт")
+                    while(n>=0){require(out.length+n<=16_000_000){"LUT is too large"};out.append(buffer,0,n);n=reader.read(buffer)};out.toString()
+                } ?: error("Could not open file")
                 val lut=CubeLut.parse(text.reader(),uri.lastPathSegment?.substringAfterLast('/') ?: "LUT")
                 if(token!=lutEpoch.get())return@execute
                 File(app.filesDir,"viewing.cube").writeText(text)
@@ -1369,7 +1328,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         viewingLut=null;updateTools{it.copy(lutEnabled=false)}
         for(page in listOf("frame","focus","expose"))getApplication<Application>().getSharedPreferences("tools_$page",0).edit().putBoolean("lutEnabled",false).apply()
         featureIo.execute{File(getApplication<Application>().filesDir,"viewing.cube").delete()}
-        statusText="Просмотр без LUT"
+        statusText="Preview without LUT"
     }
 
     fun savePreview(){
@@ -1382,12 +1341,12 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                 val app=getApplication<Application>();val name="GH5_${if(demo)"DEMO_" else ""}${System.currentTimeMillis()}.jpg"
                 if(Build.VERSION.SDK_INT>=29){
                     val values=ContentValues().apply{put(MediaStore.Images.Media.DISPLAY_NAME,name);put(MediaStore.Images.Media.MIME_TYPE,"image/jpeg");put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/GH5 Monitor");put(MediaStore.Images.Media.IS_PENDING,1)}
-                    pending=app.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values) ?: error("Не удалось создать JPEG")
-                    app.contentResolver.openOutputStream(pending!!)?.use{if(jpeg!=null)it.write(jpeg) else check(bitmap.compress(Bitmap.CompressFormat.JPEG,95,it))} ?: error("JPEG не открыт")
+                    pending=app.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values) ?: error("Could not create JPEG")
+                    app.contentResolver.openOutputStream(pending!!)?.use{if(jpeg!=null)it.write(jpeg) else check(bitmap.compress(Bitmap.CompressFormat.JPEG,95,it))} ?: error("Could not open JPEG")
                     app.contentResolver.update(pending!!,ContentValues().apply{put(MediaStore.Images.Media.IS_PENDING,0)},null,null)
                 }else File(app.getExternalFilesDir("Pictures"),name).outputStream().use{if(jpeg!=null)it.write(jpeg) else check(bitmap.compress(Bitmap.CompressFormat.JPEG,95,it))}
-                mainHandler.post{statusText="JPEG исходного превью сохранён: $name"}
-            }catch(t:Throwable){pending?.let{getApplication<Application>().contentResolver.delete(it,null,null)};mainHandler.post{statusText="Сохранение: ${t.message}"}}
+                mainHandler.post{statusText="Original preview JPEG saved: $name"}
+            }catch(t:Throwable){pending?.let{getApplication<Application>().contentResolver.delete(it,null,null)};mainHandler.post{statusText="Save failed: ${t.message}"}}
         }
     }
 
@@ -1395,7 +1354,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         val bitmap=frame ?: return
         if(previewRecorder!=null)return
         val width=bitmap.width-(bitmap.width%2);val height=bitmap.height-(bitmap.height%2)
-        proxyRecording=true;proxyStatus="Подготовка MP4 без звука…"
+        proxyRecording=true;proxyStatus="Preparing silent MP4…"
         previewRecorder=PreviewRecorder(getApplication(),width,height,isDemo,
             onProgress={text->mainHandler.post{proxyStatus=text}},
             onFinished={text->mainHandler.post{previewRecorder=null;proxyRecording=false;proxyStatus=text;statusText=text}})
@@ -1428,12 +1387,12 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                     ?: cam.getDevicePropDesc(kind.propCode, kind.valueSize)
                         ?.also { propDescs[kind] = it }
                     ?: run {
-                        statusText = "${kind.label}: камера не сообщила значения"
+                        statusText = "${kind.label}: camera did not report available values"
                         return@execute
                     }
 
                 if (desc.allowed.isEmpty()) {
-                    statusText = "${kind.label}: значение только для чтения"
+                    statusText = "${kind.label}: read-only value"
                     return@execute
                 }
 
@@ -1456,7 +1415,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                     refreshSettings(setOf(kind.propCode))
                 }
             } catch (t: Throwable) {
-                Log.w(TAG, "переключение ${kind.label} не удалось", t)
+                Log.w(TAG, "Could not change ${kind.label}", t)
                 lastError = t.message
                 statusText = "${kind.label}: ${t.message}"
             }
@@ -1557,13 +1516,13 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         try {
             checkConnectionHealth()
         } catch (t: Throwable) {
-            PtpLog.add("проверка соединения: ${t.message}")
+            PtpLog.add("Connection check: ${t.message}")
         }
     }, 1, 1, TimeUnit.SECONDS)
 
     companion object {
         private const val TAG = "MonitorViewModel"
-        private const val USB_REPLUG_HINT = "USB-передача прервана. Отсоедините кабель GH5 и подключите снова в PC(Tether)."
+        private const val USB_REPLUG_HINT = "USB transfer interrupted. Disconnect the GH5 cable and reconnect in PC(Tether) mode."
 
 
         /** Сколько раз пробовать поставить максимальный режим живью. */

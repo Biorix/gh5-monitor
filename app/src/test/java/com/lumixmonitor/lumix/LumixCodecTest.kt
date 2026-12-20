@@ -76,7 +76,7 @@ class LumixCodecTest {
     fun `перебор экспокоррекции туда и обратно совпадает`() {
         listOf("0", "+1/3", "-1/3", "+2", "-2 1/3", "+1 2/3").forEach { text ->
             val encoded = LumixCodec.encodeExposureComp(text)
-            assertEquals("не сошлось для $text", text, LumixCodec.decodeExposureComp(encoded!!))
+            assertEquals("Round trip mismatch for $text", text, LumixCodec.decodeExposureComp(encoded!!))
         }
     }
 

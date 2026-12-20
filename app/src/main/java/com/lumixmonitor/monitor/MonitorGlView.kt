@@ -64,7 +64,7 @@ private class MonitorRenderer : GLSurfaceView.Renderer {
         for(texture in textures){glBindTexture(GL_TEXTURE_2D,texture);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE)}
         glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,1,1,0,GL_RGBA,GL_UNSIGNED_BYTE,ByteBuffer.allocateDirect(4))
         lastBitmap=null;lastLut=null;textureWidth=0;textureHeight=0
-        PtpLog.add("GPU монитор: ${glGetString(GL_RENDERER)}, ${glGetString(GL_VERSION)}")
+        PtpLog.add("GPU monitor: ${glGetString(GL_RENDERER)}, ${glGetString(GL_VERSION)}")
     }
     override fun onSurfaceChanged(gl: GL10?,width:Int,height:Int){glViewport(0,0,width,height)}
     private fun u(name:String)=uniforms.getOrPut(name){glGetUniformLocation(program,name)}

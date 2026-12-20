@@ -50,21 +50,21 @@ internal fun SettingWheelEditor(vm:MonitorViewModel,kind:SettingKind,modifier:Mo
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             Text(kind.label,color=Color.White,fontSize=14.sp,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f))
             Text(if(vm.isDemo)"DEMO: ${vm.currentSettingText(kind)}" else "GH5: ${vm.currentSettingText(kind)}",color=WheelQuiet,fontSize=11.sp)
-            Text("×",color=Color.White,fontSize=24.sp,modifier=Modifier.size(40.dp).semantics{contentDescription="Закрыть шкалу"}.clickable(role=Role.Button,onClick=close).wrapContentSize())
+            Text("×",color=Color.White,fontSize=24.sp,modifier=Modifier.size(40.dp).semantics{contentDescription="Close setting wheel"}.clickable(role=Role.Button,onClick=close).wrapContentSize())
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-            listOf(SettingKind.ISO to "ISO",SettingKind.SHUTTER to "Затвор",SettingKind.APERTURE to "f",SettingKind.EXPOSURE to "EV",SettingKind.WHITE_BALANCE to "ББ").forEach{(value,label)->
+            listOf(SettingKind.ISO to "ISO",SettingKind.SHUTTER to "Shutter",SettingKind.APERTURE to "f",SettingKind.EXPOSURE to "EV",SettingKind.WHITE_BALANCE to "WB").forEach{(value,label)->
                 Text(label,color=if(kind==value)Color.Black else WheelQuiet,fontSize=12.sp,
                     modifier=Modifier.background(if(kind==value)WheelAccent else Color(0xFF252E36),RoundedCornerShape(5.dp))
-                        .semantics{contentDescription="Шкала: ${value.label}";selected=kind==value}
+                        .semantics{contentDescription="Setting wheel: ${value.label}";selected=kind==value}
                         .clickable(role=Role.Tab){chooseKind(value)}.padding(horizontal=14.dp,vertical=7.dp))
             }
         }
-        if(values.isEmpty())Text("Камера ещё не сообщила доступные значения",color=WheelQuiet,fontSize=12.sp,modifier=Modifier.padding(vertical=24.dp))
+        if(values.isEmpty())Text("Waiting for available values from the camera",color=WheelQuiet,fontSize=12.sp,modifier=Modifier.padding(vertical=24.dp))
         else key(kind,values.map{it.first}){
             DiscreteSettingWheel(kind.label,values,cameraValue,kind in listOf(SettingKind.WHITE_BALANCE,SettingKind.PHOTO_STYLE,SettingKind.QUALITY)){vm.setSettingValue(kind,it)}
         }
-        Text(if(vm.isDemo || !vm.statusText.startsWith("${kind.label}:"))"Листайте шкалу · касание значения или − / + для точного шага" else vm.statusText,
+        Text(if(vm.isDemo || !vm.statusText.startsWith("${kind.label}:"))"Swipe the wheel or tap a value. Use − or + to move one step." else vm.statusText,
             color=WheelQuiet,fontSize=10.sp,maxLines=2,modifier=Modifier.padding(top=3.dp))
     }
 }
@@ -110,9 +110,9 @@ internal fun DiscreteSettingWheel(label:String,values:List<Pair<Int,String>>,cur
     }
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
         Text("−",color=if(centered>0)Color.White else WheelQuiet.copy(alpha=.4f),fontSize=25.sp,
-            modifier=Modifier.size(36.dp,76.dp).semantics{contentDescription="Предыдущее: $label"}
+            modifier=Modifier.size(36.dp,76.dp).semantics{contentDescription="Previous: $label"}
                 .clickable(enabled=centered>0,role=Role.Button){move(centered-1)}.wrapContentSize())
-        BoxWithConstraints(Modifier.weight(1f).height(76.dp).semantics{contentDescription="Шкала $label";stateDescription=values.getOrNull(centered)?.second ?: "—"}){
+        BoxWithConstraints(Modifier.weight(1f).height(76.dp).semantics{contentDescription="$label wheel";stateDescription=values.getOrNull(centered)?.second ?: "—"}){
             val itemWidth=if(wide)140.dp else 76.dp
             val padding=((maxWidth-itemWidth)/2).coerceAtLeast(0.dp)
             LazyRow(state=list,flingBehavior=rememberSnapFlingBehavior(lazyListState=list),
@@ -135,13 +135,13 @@ internal fun DiscreteSettingWheel(label:String,values:List<Pair<Int,String>>,cur
             }
         }
         Text("+",color=if(centered<values.lastIndex)Color.White else WheelQuiet.copy(alpha=.4f),fontSize=25.sp,
-            modifier=Modifier.size(36.dp,76.dp).semantics{contentDescription="Следующее: $label"}
+            modifier=Modifier.size(36.dp,76.dp).semantics{contentDescription="Next: $label"}
                 .clickable(enabled=centered<values.lastIndex,role=Role.Button){move(centered+1)}.wrapContentSize())
     }
 }
 
 private fun wheelLabel(value:String)=when(value.lowercase()){
-    "auto"->"Auto";"auto (i-iso)"->"i-Auto";"daylight"->"День";"cloud"->"Облачно"
-    "shade"->"Тень";"incandescent"->"Лампа";"flash"->"Вспышка";"fluorescent"->"Люм."
+    "auto"->"Auto";"auto (i-iso)"->"i-Auto";"daylight"->"Daylight";"cloud"->"Cloudy"
+    "shade"->"Shade";"incandescent"->"Tungsten";"flash"->"Flash";"fluorescent"->"Fluor."
     "auto cool"->"AWBc";"auto warm"->"AWBw";else->value
 }

@@ -73,7 +73,7 @@ class LiveviewLoop(
                 val decodeMs = decodeTotalNs / count / 1_000_000.0
                 val appMs = ageTotalNs / count / 1_000_000.0
                 val text = String.format(Locale.US,
-                    "%.1f FPS · запрос %.0f мс · JPEG %.0f мс · в приложении %.0f мс",
+                    "%.1f FPS · request %.0f ms · JPEG %.0f ms · app %.0f ms",
                     fps, requestMs, decodeMs, appMs)
                 onStats(text)
                 PtpLog.add(String.format(Locale.US,
@@ -159,7 +159,7 @@ class LiveviewLoop(
                 } catch (t: Throwable) {
                     captureFailed = true
                     if (running) {
-                        Log.w(TAG, "ошибка получения кадра", t)
+                        Log.w(TAG, "Could not get frame", t)
                         postError(t)
                     }
                     break
@@ -177,11 +177,11 @@ class LiveviewLoop(
                     val now = SystemClock.elapsedRealtime()
                     if (now - lastFrameMs >= 3_000 && now - lastRestartMs >= 3_000) {
                         lastRestartMs = now
-                        Log.w(TAG, "кадры не приходят — перезапрашиваю liveview")
+                        Log.w(TAG, "No frames received. Requesting live view again.")
                         try {
                             camera.startLiveview()
                         } catch (t: Throwable) {
-                            Log.w(TAG, "не удалось перезапустить liveview", t)
+                            Log.w(TAG, "Could not restart live view", t)
                         }
                     }
                     // Камера занята — отступаем, чтобы не забивать шину.
@@ -206,7 +206,7 @@ class LiveviewLoop(
                 val bitmap = try {
                     BitmapFactory.decodeByteArray(frame.jpeg, 0, frame.jpeg.size)
                 } catch (t: Throwable) {
-                    Log.w(TAG, "кадр не декодировался", t)
+                    Log.w(TAG, "Could not decode frame", t)
                     null
                 }
 

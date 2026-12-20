@@ -44,7 +44,7 @@ class LumixRemote(private val transport: PtpUsbTransport) {
             when(p.valueSize){1->put(value.toByte());2->putShort(value.toShort());4->putInt(value);else->error("Invalid property size")}
         }.array()
         val r=transport.sendData(RemoteSetting.writeOpcode(p.code),intArrayOf(p.code),payload,soft)
-        PtpLog.add("Настройка 0x%08X=%d: %s".format(p.code,value,PtpResponseCode.name(r.resCode)))
+        PtpLog.add("Setting 0x%08X=%d: %s".format(p.code,value,PtpResponseCode.name(r.resCode)))
         return r.isOk
     }
     private fun control(code:Int,values:IntArray):Boolean {
@@ -53,7 +53,7 @@ class LumixRemote(private val transport: PtpUsbTransport) {
             putInt(code);putInt(values.size*2);values.forEach{require(it in 0..65535);putShort(it.toShort())}
         }.array()
         val r=transport.sendData(0x9416,intArrayOf(code),payload,soft)
-        PtpLog.add("Фокус 0x%08X ${values.joinToString()}: ${PtpResponseCode.name(r.resCode)}".format(code))
+        PtpLog.add("Focus 0x%08X ${values.joinToString()}: ${PtpResponseCode.name(r.resCode)}".format(code))
         return r.isOk
     }
     fun focusPoint(x:Int,y:Int):Boolean {require(x in 0..1000 && y in 0..1000);return control(0x03000026,intArrayOf(x,y,0))}
@@ -65,9 +65,9 @@ class LumixRemote(private val transport: PtpUsbTransport) {
 
     fun imageObjects():List<CameraObject> {
         val total=transport.sendCommand(0x1006,intArrayOf(-1,0,0),soft,1500,1)
-        check(total.isOk){"GH5 не разрешила получить список файлов"}
-        val announced=total.parameters.firstOrNull()?.toLong()?.and(0xffffffffL) ?: error("GH5 не сообщила число файлов")
-        check(announced<=60000){"Слишком много файлов для общего списка: $announced"}
+        check(total.isOk){"GH5 denied access to the file list"}
+        val announced=total.parameters.firstOrNull()?.toLong()?.and(0xffffffffL) ?: error("GH5 did not report the file count")
+        check(announced<=60000){"Too many files to enumerate: $announced"}
         val raw=read(0x1007,intArrayOf(-1,0,0),256*1024) ?: return emptyList()
         val count=PanasonicData.u32(raw,0) ?: return emptyList()
         if(count>(raw.size-4L)/4 || count>65535)return emptyList()
@@ -80,14 +80,14 @@ class LumixRemote(private val transport: PtpUsbTransport) {
         require(item.isStill && item.bytes in 1..512L*1024*1024)
         var offset=0L
         while(offset<item.bytes){
-            check(!cancelled()){ "Загрузка отменена" }
+            check(!cancelled()){ "Download canceled" }
             val requested=minOf(256*1024L,item.bytes-offset).toInt()
             val chunk=read(0x101b,intArrayOf(item.handle,offset.toInt(),requested),requested+16)
-                ?: error("GH5 отклонила чтение оригинала")
-            check(chunk.isNotEmpty() && chunk.size<=requested){"Неверная длина части файла"}
+                ?: error("GH5 rejected the original file read")
+            check(chunk.isNotEmpty() && chunk.size<=requested){"Invalid file chunk length"}
             out.write(chunk);offset+=chunk.size;progress(offset)
         }
-        check(offset==item.bytes){"Оригинал получен не полностью"}
+        check(offset==item.bytes){"Original file received only in part"}
     }
 }
 

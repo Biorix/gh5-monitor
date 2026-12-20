@@ -18,29 +18,29 @@ import com.lumixmonitor.MonitorViewModel
 internal fun PreviewDiagnosisPanel(vm:MonitorViewModel){
     val diagnosis=vm.previewDiagnosis
     val quiet=Color(0xFF9CA9B5)
-    Text("Проверка причины, без изменения экспозиции GH5.",color=Color.White,fontSize=14.sp)
+    Text("Compare preview brightness while keeping GH5 exposure fixed.",color=Color.White,fontSize=14.sp)
     Row(Modifier.fillMaxWidth().heightIn(min=52.dp).clickable{vm.neutralPreview=!vm.neutralPreview},verticalAlignment=Alignment.CenterVertically){
-        Text("Исходный USB без обработки",color=Color.White,fontSize=14.sp,modifier=Modifier.weight(1f))
+        Text("Unmodified USB preview",color=Color.White,fontSize=14.sp,modifier=Modifier.weight(1f))
         Switch(vm.neutralPreview,{vm.neutralPreview=it})
     }
-    Text("Временно отключает LUT, коррекцию просмотра, false color, пикинг и зебру на экране телефона. Сохранённые настройки не меняются. Не отключает обработку, уже выполненную GH5.",color=quiet,fontSize=12.sp)
-    Text("1. Одна неподвижная сцена и одинаковые фиксированные ISO, выдержка, диафрагма и ББ в обоих режимах. Выключите лупу и стоп-кадр.\n2. Выберите фото на GH5, подождите 2 секунды и сохраните этап «Фото».\n3. Выберите видео на GH5, подождите 2 секунды и сохраните этап «Видео». Запись включать не нужно.",color=Color.White,fontSize=13.sp)
-    listOf("photo" to "Фото","video" to "Видео").forEach{(slot,label)->
+    Text("Temporarily hides LUT, preview correction, false color, peaking, and zebra on the phone. The GH5 processing still applies and your saved settings are retained.",color=quiet,fontSize=12.sp)
+    Text("1. Use a static scene with the same fixed ISO, shutter speed, aperture, and white balance in both modes. Turn off MF Assist and unfreeze the frame.\n2. Select Photo mode on the GH5, wait 2 seconds, and save the Photo sample.\n3. Select Video mode on the GH5, wait 2 seconds, and save the Video sample. You can leave recording off.",color=Color.White,fontSize=13.sp)
+    listOf("photo" to "Photo","video" to "Video").forEach{(slot,label)->
         OutlinedButton(onClick={vm.capturePreviewDiagnosis(slot)},enabled=!diagnosis.busy && !vm.isDemo,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
-            Text("Сохранить этап «$label»",fontSize=14.sp)
+            Text("Save $label sample",fontSize=14.sp)
         }
         val capture=diagnosis.captures[slot]
-        if(capture==null)Text("$label: ещё не сохранён",color=quiet,fontSize=12.sp)
+        if(capture==null)Text("$label: sample pending",color=quiet,fontSize=12.sp)
         else {
-            capture.thumbnail?.let{Image(it.asImageBitmap(),"Исходный USB: $label",Modifier.fillMaxWidth().height(110.dp),contentScale=ContentScale.Fit)}
+            capture.thumbnail?.let{Image(it.asImageBitmap(),"Original USB preview: $label",Modifier.fillMaxWidth().height(110.dp),contentScale=ContentScale.Fit)}
             Text(capture.summary,color=quiet,fontSize=12.sp)
         }
     }
     if(diagnosis.busy)LinearProgressIndicator(Modifier.fillMaxWidth())
     if(diagnosis.message.isNotBlank())Text(diagnosis.message,color=Color(0xFFB4E4CC),fontSize=12.sp)
     OutlinedButton(onClick={diagnosis.export()},enabled=!diagnosis.busy && diagnosis.captures.isNotEmpty(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
-        Text("Экспортировать сравнение ZIP",fontSize=14.sp)
+        Text("Export comparison ZIP",fontSize=14.sp)
     }
-    Text("В архиве: JPEG без перекодирования, декодированный PNG и фактически прочитанные параметры. Числа яркости относятся к JPEG, не к RAW и не к замеру экспозиции. Диапазон видео, яркость LCD и View Assist на GH5 автоматически не определяются. По одному тёмному или светлому кадру диапазон не угадывается.",color=quiet,fontSize=12.sp)
-    Text("Если исходный вывод остаётся светлее только в видео, позже сравним настройки GH5: Luminance Level, Photo Style, HLG/V-Log View Assist и настройки её монитора. Сейчас они автоматически не меняются.",color=quiet,fontSize=12.sp)
+    Text("The ZIP contains the original JPEG, the decoded PNG, and settings read from the camera. Brightness values describe the JPEG only. GH5 video range, LCD brightness, and View Assist require manual checks. A single dark or bright frame cannot establish video range.",color=quiet,fontSize=12.sp)
+    Text("If the original USB preview is brighter only in Video mode, compare Luminance Level, Photo Style, HLG/V-Log View Assist, and monitor settings on the GH5. The app leaves those settings as you configured them.",color=quiet,fontSize=12.sp)
 }

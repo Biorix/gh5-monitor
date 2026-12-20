@@ -77,14 +77,14 @@ fun MonitorScreen(viewModel: MonitorViewModel) {
     }
 }
 
-// ------------------------------------------------------------------ подключение
+// ------------------------------------------------------------------ connection
 
 @Composable
 private fun ConnectScreen(viewModel: MonitorViewModel) {
     var devices by remember { mutableStateOf(viewModel.findDevices()) }
     var showDiagnostics by remember { mutableStateOf(false) }
 
-    // Список устройств обновляем, пока не подключились.
+    // Refresh the device list until connected.
     LaunchedEffect(Unit) {
         while (true) {
             devices = viewModel.findDevices()
@@ -107,7 +107,7 @@ private fun ConnectScreen(viewModel: MonitorViewModel) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Подключите камеру кабелем USB и включите на ней режим PC(Tether).",
+            text = "Connect the camera with a USB cable and select PC(Tether) on the camera.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -138,13 +138,13 @@ private fun ConnectScreen(viewModel: MonitorViewModel) {
             else -> {
                 if (devices.isEmpty()) {
                     Text(
-                        text = "Камера не найдена.\n\n" + viewModel.tetherHint,
+                        text = "Camera not found.\n\n" + viewModel.tetherHint,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
                     Text(
-                        text = "Найдено устройств: ${devices.size}",
+                        text = "Devices found: ${devices.size}",
                         style = MaterialTheme.typography.labelLarge,
                     )
                     Spacer(Modifier.height(12.dp))
@@ -166,7 +166,7 @@ private fun ConnectScreen(viewModel: MonitorViewModel) {
                                 )
                             }
                             Button(onClick = { viewModel.connect(device) }) {
-                                Text("Подключить")
+                                Text("Connect")
                             }
                         }
                     }
@@ -175,14 +175,14 @@ private fun ConnectScreen(viewModel: MonitorViewModel) {
         }
 
         Spacer(Modifier.height(28.dp))
-        OutlinedButton(onClick = { viewModel.startDemo() }) { Text("Демо без камеры") }
+        OutlinedButton(onClick = { viewModel.startDemo() }) { Text("Demo without camera") }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = { viewModel.reconnect() }) {
-                Text("Переподключиться")
+                Text("Reconnect")
             }
             if (state is ConnectionState.Connecting) {
                 TextButton(onClick = { viewModel.disconnect() }) {
-                    Text("Остановить")
+                    Text("Stop")
                 }
             }
             OutlinedButton(
@@ -191,7 +191,7 @@ private fun ConnectScreen(viewModel: MonitorViewModel) {
                     showDiagnostics = true
                 },
             ) {
-                Text("Журнал")
+                Text("Log")
             }
         }
 
@@ -201,7 +201,7 @@ private fun ConnectScreen(viewModel: MonitorViewModel) {
     }
 }
 
-// --------------------------------------------------------------------- монитор
+// --------------------------------------------------------------------- monitor
 
 @Composable
 private fun MonitorContent(viewModel: MonitorViewModel) {
@@ -213,7 +213,7 @@ private fun MonitorContent(viewModel: MonitorViewModel) {
             .fillMaxSize()
             .background(Color.Black),
     ) {
-        // Полноэкранное видео. Тап по свободному месту переключает оверлеи.
+        // Show video full screen. Tap an empty area to toggle overlays.
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -244,12 +244,12 @@ private fun MonitorContent(viewModel: MonitorViewModel) {
     }
 }
 
-/** Отчёт проверки живью: что камера отдаёт на самом деле. */
+/** Report the live view modes and frame sizes observed from the camera. */
 @Composable
 private fun ProbeDialog(report: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Проверка живью") },
+        title = { Text("Live view test") },
         text = {
             Column(
                 modifier = Modifier
@@ -264,14 +264,13 @@ private fun ProbeDialog(report: String, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Закрыть") }
+            TextButton(onClick = onDismiss) { Text("Close") }
         },
     )
 }
 
 /**
- * Верхний оверлей: модель камеры, статус и выбор качества liveview.
- * Полупрозрачный, как в полевых мониторах.
+ * Translucent top overlay for camera model, status, and live view quality.
  */
 @Composable
 private fun TopOverlay(
@@ -289,7 +288,7 @@ private fun TopOverlay(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = viewModel.cameraModel ?: "Камера",
+                text = viewModel.cameraModel ?: "Camera",
                 color = Color.White,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
@@ -309,7 +308,7 @@ private fun TopOverlay(
                 )
             }
         }
-        // Кнопка качества видна всегда, даже если камера ещё не назвала режим.
+        // Show the quality button even before the camera reports its active mode.
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(6.dp))
@@ -319,13 +318,13 @@ private fun TopOverlay(
         ) {
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = viewModel.activeLiveviewMode?.label ?: "Качество",
+                    text = viewModel.activeLiveviewMode?.label ?: "Quality",
                     color = Color.White,
                     fontSize = 13.sp,
                     fontFamily = FontFamily.Monospace,
                 )
                 Text(
-                    text = viewModel.actualFrameSize?.let { "кадр $it" } ?: "нет кадров",
+                    text = viewModel.actualFrameSize?.let { "Frame $it" } ?: "No frames",
                     color = Color.White.copy(alpha = 0.6f),
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace,
@@ -336,7 +335,7 @@ private fun TopOverlay(
 }
 
 /**
- * Нижний оверлей: настройки камеры, действия и инструменты монитора.
+ * Bottom overlay for camera settings, actions, and monitoring tools.
  */
 @Composable
 private fun BottomOverlay(viewModel: MonitorViewModel, modifier: Modifier = Modifier) {
@@ -354,13 +353,13 @@ private fun BottomOverlay(viewModel: MonitorViewModel, modifier: Modifier = Modi
                 onNext = { viewModel.cycleSetting(SettingKind.ISO) },
             )
             SettingChip(
-                "Выдержка",
+                "Shutter speed",
                 viewModel.settings.shutter,
                 onPrev = { viewModel.cycleSetting(SettingKind.SHUTTER, forward = false) },
                 onNext = { viewModel.cycleSetting(SettingKind.SHUTTER) },
             )
             SettingChip(
-                "Диафрагма",
+                "Aperture",
                 viewModel.settings.aperture,
                 onPrev = { viewModel.cycleSetting(SettingKind.APERTURE, forward = false) },
                 onNext = { viewModel.cycleSetting(SettingKind.APERTURE) },
@@ -372,37 +371,37 @@ private fun BottomOverlay(viewModel: MonitorViewModel, modifier: Modifier = Modi
                 onNext = { viewModel.cycleSetting(SettingKind.EXPOSURE) },
             )
             SettingChip(
-                "ББ",
+                "WB",
                 viewModel.settings.whiteBalance,
                 onPrev = { viewModel.cycleSetting(SettingKind.WHITE_BALANCE, forward = false) },
                 onNext = { viewModel.cycleSetting(SettingKind.WHITE_BALANCE) },
             )
             SettingChip(
-                "Стиль",
+                "Photo Style",
                 viewModel.settings.photoStyle,
                 onPrev = { viewModel.cycleSetting(SettingKind.PHOTO_STYLE, forward = false) },
                 onNext = { viewModel.cycleSetting(SettingKind.PHOTO_STYLE) },
             )
             SettingChip(
-                "Кадр",
+                "Framing",
                 viewModel.settings.aspect,
                 onPrev = { viewModel.cycleSetting(SettingKind.ASPECT, forward = false) },
                 onNext = { viewModel.cycleSetting(SettingKind.ASPECT) },
             )
             SettingChip(
-                "Формат",
+                "Format",
                 viewModel.settings.quality,
                 onPrev = { viewModel.cycleSetting(SettingKind.QUALITY, forward = false) },
                 onNext = { viewModel.cycleSetting(SettingKind.QUALITY) },
             )
             SettingChip(
-                "AF-режим",
+                "AF mode",
                 viewModel.settings.afMode,
                 onPrev = { viewModel.cycleSetting(SettingKind.AF_MODE, forward = false) },
                 onNext = { viewModel.cycleSetting(SettingKind.AF_MODE) },
             )
             SettingChip(
-                "AF-зона",
+                "AF area",
                 viewModel.settings.afZone,
                 onPrev = { viewModel.cycleSetting(SettingKind.AF_ZONE, forward = false) },
                 onNext = { viewModel.cycleSetting(SettingKind.AF_ZONE) },
@@ -410,56 +409,56 @@ private fun BottomOverlay(viewModel: MonitorViewModel, modifier: Modifier = Modi
         }
 
         Text(
-            text = "◀ ▶ — значение настройки; ▶ всегда добавляет света",
+            text = "Use ◀ and ▶ to adjust. ▶ increases exposure.",
             color = Color.White.copy(alpha = 0.45f),
             fontSize = 10.sp,
             modifier = Modifier.padding(start = 12.dp, top = 2.dp),
         )
 
         ControlRow {
-            ActionButton("Спуск") { viewModel.capture() }
+            ActionButton("Shutter") { viewModel.capture() }
             ActionButton("AF") { viewModel.autoFocus() }
-            ActionButton("Фокус ближе") { viewModel.focusNear(2) }
-            ActionButton("Фокус дальше") { viewModel.focusFar(2) }
+            ActionButton("Focus nearer") { viewModel.focusNear(2) }
+            ActionButton("Focus farther") { viewModel.focusFar(2) }
         }
 
         ControlRow {
             ToolToggle(
-                "Трети",
+                "Thirds",
                 viewModel.tools.showThirds,
             ) { viewModel.updateTools { it.copy(showThirds = !it.showThirds) } }
             ToolToggle(
-                "Уровень",
+                "Level",
                 viewModel.tools.showLevel,
             ) { viewModel.updateTools { it.copy(showLevel = !it.showLevel) } }
             ToolToggle(
-                "Кадровые линии",
+                "Frame guides",
                 viewModel.tools.showFramelines,
             ) { viewModel.updateTools { it.copy(showFramelines = !it.showFramelines) } }
             ToolToggle(
-                "Центр",
+                "Center",
                 viewModel.tools.showCenterMarker,
             ) { viewModel.updateTools { it.copy(showCenterMarker = !it.showCenterMarker) } }
         }
 
         ControlRow {
-            ActionButton("Переподключить") { viewModel.reconnect() }
-            ActionButton("Отключить") { viewModel.disconnect() }
-            ActionButton("Проверка живью") { viewModel.probeLiveview() }
-            ActionButton("Список значений") { viewModel.logAllowedValues() }
-            ActionButton("Структура AF") { viewModel.dumpAfStructure() }
+            ActionButton("Reconnect") { viewModel.reconnect() }
+            ActionButton("Disconnect") { viewModel.disconnect() }
+            ActionButton("Live view test") { viewModel.probeLiveview() }
+            ActionButton("List setting values") { viewModel.logAllowedValues() }
+            ActionButton("AF structure") { viewModel.dumpAfStructure() }
         }
     }
 }
 
 /**
- * Выбор качества liveview. Режимы сообщает сама камера.
+ * Live view quality selector for modes reported by the camera.
  */
 @Composable
 internal fun QualityDialog(viewModel: MonitorViewModel, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Качество liveview") },
+        title = { Text("Live view quality") },
         text = {
             Column(
                 modifier = Modifier
@@ -467,7 +466,7 @@ internal fun QualityDialog(viewModel: MonitorViewModel, onDismiss: () -> Unit) {
                     .verticalScroll(rememberScrollState()),
             ) {
                 Text(
-                    text = "Камера сообщает эти режимы:",
+                    text = "Modes reported by the camera",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -480,7 +479,7 @@ internal fun QualityDialog(viewModel: MonitorViewModel, onDismiss: () -> Unit) {
 
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    text = "Попробовать больше (камера может не поддержать):",
+                    text = "Try higher modes (camera support varies)",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -493,15 +492,15 @@ internal fun QualityDialog(viewModel: MonitorViewModel, onDismiss: () -> Unit) {
 
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = "Размер кадра в строке статуса — фактическое разрешение JPEG. " +
-                        "Режимы и максимальное качество зависят от модели камеры.",
+                    text = "The frame size in the status bar is the actual JPEG resolution. " +
+                        "Available modes and maximum quality vary by camera model.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Закрыть") }
+            TextButton(onClick = onDismiss) { Text("Close") }
         },
     )
 }
@@ -545,7 +544,7 @@ private fun VideoLayer(viewModel: MonitorViewModel) {
                 CircularProgressIndicator()
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = "Ожидание кадра…",
+                    text = "Waiting for a frame…",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -588,7 +587,7 @@ private fun VideoLayer(viewModel: MonitorViewModel) {
 
                 if (tools.showFramelines) {
                     val guide = Color.White.copy(alpha = 0.35f)
-                    // Кадр 2.39:1 внутри 16:9.
+                    // 2.39:1 frame inside 16:9.
                     val targetHeight = size.width / 2.39f
                     if (targetHeight < size.height) {
                         val top = (size.height - targetHeight) / 2f
@@ -599,7 +598,7 @@ private fun VideoLayer(viewModel: MonitorViewModel) {
                             style = Stroke(width = 2f),
                         )
                     }
-                    // Безопасные зоны 90% и 80%.
+                    // 90% and 80% safe areas.
                     listOf(0.9f, 0.8f).forEach { factor ->
                         val w = size.width * factor
                         val h = size.height * factor
@@ -629,10 +628,9 @@ private fun VideoLayer(viewModel: MonitorViewModel) {
 }
 
 /**
- * Электронный уровень.
+ * Electronic level.
  *
- * Значения крена и тангажа приходят от самой камеры в блоке 0x17000005
- * кадра liveview, в десятых долях градуса — считать их на GPU не нужно.
+ * The camera reports roll and pitch in tenths of a degree in live view block 0x17000005.
  */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLevel(
     roll: Float,
@@ -666,7 +664,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLevel(
     }
 
     if (pitch != null) {
-        // Простая шкала тангажа слева от центра.
+        // Pitch scale to the left of center.
         val barHeight = minDimension * 0.2f
         val x = centerX - radius * 1.35f
         drawLine(
@@ -681,13 +679,12 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLevel(
     }
 }
 
-// -------------------------------------------------------------------- элементы
+// -------------------------------------------------------------------- controls
 
 /**
- * Чип настройки со стрелками в обе стороны.
+ * Setting chip with arrows in both directions.
  *
- * Стрелки, а не тап по всему чипу: с одним обработчиком значение перебирается
- * только вперёд, и вернуться к предыдущему невозможно.
+ * The arrows let the operator return to the previous value directly.
  */
 @Composable
 internal fun SettingChip(
@@ -723,7 +720,7 @@ internal fun SettingChip(
     }
 }
 
-/** Стрелка перебора значения настройки. */
+/** Arrow that steps through setting values. */
 @Composable
 private fun StepArrow(symbol: String, onClick: () -> Unit) {
     Box(
@@ -794,11 +791,9 @@ internal fun ControlRow(content: @Composable () -> Unit) {
 }
 
 /**
- * Журнал диагностики.
+ * Diagnostics log.
  *
- * Показывается прямо в приложении: телефон занят камерой в единственном
- * USB-порту, поэтому одновременно подключить его к компьютеру для adb нельзя.
- * Текст можно выделить и скопировать.
+ * The selectable log stays available while the camera occupies the USB port.
  */
 @Composable
 private fun DiagnosticsDialog(viewModel: MonitorViewModel, onDismiss: () -> Unit) {
@@ -807,10 +802,10 @@ private fun DiagnosticsDialog(viewModel: MonitorViewModel, onDismiss: () -> Unit
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Журнал диагностики (${lines.size})") },
+        title = { Text("Diagnostics log (${lines.size})") },
         text = {
             if (lines.isEmpty()) {
-                Text("Журнал пуст")
+                Text("The log is empty")
             } else {
                 SelectionContainer {
                     Column(
@@ -830,10 +825,10 @@ private fun DiagnosticsDialog(viewModel: MonitorViewModel, onDismiss: () -> Unit
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Закрыть") }
+            TextButton(onClick = onDismiss) { Text("Close") }
         },
         dismissButton = {
-            TextButton(onClick = { viewModel.refreshDiagnostics() }) { Text("Обновить") }
+            TextButton(onClick = { viewModel.refreshDiagnostics() }) { Text("Refresh") }
         },
     )
 }

@@ -18,11 +18,11 @@ data class CameraTelemetry(
 ) {
     val recording: Boolean? get() = status?.let { it in listOf(1, 2, 9) }
     val afText: String get() = when (afStatus) {
-        0, 1 -> "Фокус подтверждён"; 65534 -> "Фокусировка…"; 65535 -> "Фокус не подтверждён"
-        2 -> "MF / AF не выполняется"; 3 -> "AF отменён"; 4 -> "Недостаточно света"; 5 -> "Слишком ярко"; else -> "AF —"
+        0, 1 -> "Focus confirmed"; 65534 -> "Focusing…"; 65535 -> "Focus unconfirmed"
+        2 -> "MF / AF idle"; 3 -> "AF canceled"; 4 -> "Too dark"; 5 -> "Too bright"; else -> "AF —"
     }
     val statusText: String get() = when(status) {
-        0 -> "Ожидание"; 1, 2, 9 -> "REC"; 3 -> "Просмотр"; 4 -> "Обработка"; 5 -> "Шумоподавление"; 6 -> "Меню камеры"; else -> "Статус —"
+        0 -> "Standby"; 1, 2, 9 -> "REC"; 3 -> "Playback"; 4 -> "Processing"; 5 -> "Noise reduction"; 6 -> "Camera menu"; else -> "Status —"
     }
 }
 

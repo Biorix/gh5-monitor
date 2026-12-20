@@ -45,8 +45,8 @@ class PreviewRecorder(private val context:Context,private val width:Int,private 
         try {
             if(Build.VERSION.SDK_INT>=29){
                 val values=ContentValues().apply{put(MediaStore.Video.Media.DISPLAY_NAME,name);put(MediaStore.Video.Media.MIME_TYPE,"video/mp4");put(MediaStore.Video.Media.RELATIVE_PATH,"Movies/GH5 Monitor");put(MediaStore.Video.Media.IS_PENDING,1)}
-                uri=context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,values) ?: error("MP4 не создан")
-                descriptor=context.contentResolver.openFileDescriptor(uri,"rw") ?: error("MP4 не открыт")
+                uri=context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,values) ?: error("Could not create MP4")
+                descriptor=context.contentResolver.openFileDescriptor(uri,"rw") ?: error("Could not open MP4")
                 muxer=MediaMuxer(descriptor.fileDescriptor,MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             }else muxer=MediaMuxer(File(context.getExternalFilesDir("Movies"),name).absolutePath,MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             val format=MediaFormat.createVideoFormat("video/avc",width,height).apply{
@@ -65,10 +65,10 @@ class PreviewRecorder(private val context:Context,private val width:Int,private 
                 val deadline=System.nanoTime()+3_000_000_000L
                 while(true){
                     val index=encoder.dequeueOutputBuffer(info,if(end)10_000 else 0)
-                    if(index==MediaCodec.INFO_TRY_AGAIN_LATER){if(!end)return false;check(System.nanoTime()<deadline){"Таймаут завершения MP4"};continue}
+                    if(index==MediaCodec.INFO_TRY_AGAIN_LATER){if(!end)return false;check(System.nanoTime()<deadline){"Timed out finalizing MP4"};continue}
                     if(index==MediaCodec.INFO_OUTPUT_FORMAT_CHANGED){check(!muxerStarted);track=muxer!!.addTrack(encoder.outputFormat);muxer!!.start();muxerStarted=true;continue}
                     if(index>=0){
-                        val buffer=encoder.getOutputBuffer(index) ?: error("Буфер кодека недоступен")
+                        val buffer=encoder.getOutputBuffer(index) ?: error("Codec buffer unavailable")
                         if(info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG !=0)info.size=0
                         if(info.size>0){check(muxerStarted);buffer.position(info.offset);buffer.limit(info.offset+info.size);muxer!!.writeSampleData(track,buffer,info);encoded++}
                         val finished=info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM !=0
@@ -80,7 +80,7 @@ class PreviewRecorder(private val context:Context,private val width:Int,private 
             var first=0L
             var last=0L
             var progressAt=0L
-            onProgress("Прокси: ${width}×${height} • без звука")
+            onProgress("Proxy: ${width}×${height} • no audio")
             while(true){
                 val sample=synchronized(lock){while(latest==null && !stopping)lock.wait(150);latest.also{latest=null}}
                 if(sample==null){if(stopping)break;drain(false);continue}
@@ -88,11 +88,11 @@ class PreviewRecorder(private val context:Context,private val width:Int,private 
                 val timestamp=(sample.time-first).coerceAtLeast(last+1)
                 egl.draw(sample.bitmap,timestamp)
                 last=timestamp;drain(false)
-                if(timestamp-progressAt>1_000_000_000L){progressAt=timestamp;onProgress("Прокси ${timestamp/1_000_000_000L}с • $encoded кадров • без звука")}
+                if(timestamp-progressAt>1_000_000_000L){progressAt=timestamp;onProgress("Proxy ${timestamp/1_000_000_000L}s • $encoded frames • no audio")}
                 if(stopping)break
             }
             encoder.signalEndOfInputStream();drain(true)
-            check(muxerStarted && encoded>0){"Нет кадров для MP4"}
+            check(muxerStarted && encoded>0){"No frames for MP4"}
             muxer!!.stop();muxerStarted=false
             muxer!!.release();muxer=null
             descriptor?.close();descriptor=null
@@ -104,13 +104,13 @@ class PreviewRecorder(private val context:Context,private val width:Int,private 
                 try{
                     reader.setDataSource(context,uri);metadata="${reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)}x${reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)}, ${reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)}ms"
                     val decoded=reader.getFrameAtTime(0,MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                    PtpLog.add("Прокси: проверка декодирования первого кадра = ${decoded!=null}")
+                    PtpLog.add("Proxy: first-frame decode check = ${decoded!=null}")
                     decoded?.recycle()
                 }finally{reader.release()}
             }
-            PtpLog.add("Прокси MP4 сохранён: $name, $metadata, кадров=$encoded")
-            onFinished("Прокси сохранён: $name ($metadata), без звука")
-        }catch(t:Throwable){PtpLog.add("Прокси: ${t.message}");onFinished("Прокси: ${t.message}")}
+            PtpLog.add("MP4 proxy saved: $name, $metadata, frames=$encoded")
+            onFinished("Proxy saved: $name ($metadata), no audio")
+        }catch(t:Throwable){PtpLog.add("Proxy: ${t.message}");onFinished("Proxy: ${t.message}")}
         finally{
             egl?.close()
             if(encoderStarted)try{codec?.stop()}catch(_:Throwable){}

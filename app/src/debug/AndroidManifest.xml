@@ -1,8 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application>
         <activity android:name=".DisplayProbeActivity" android:exported="true"
+            android:permission="android.permission.DUMP"
             android:screenOrientation="landscape" android:theme="@style/Theme.LumixMonitor" />
     </application>
 </manifest>

@@ -38,9 +38,7 @@ Native MF Assist START must carry explicit coordinates. Do not restore the old F
 
 ## Debug helpers
 
-`app/src/debug` contains an Android Canvas / GPU comparison activity and a Camera2 diagnostic capture helper. These are development tools, not prerequisites for normal camera monitoring. The debug manifest requests CAMERA permission; the main manifest does not.
-
-The optional Camera2 helper stays inside the active monitor Activity to avoid switching to the stock phone camera and losing USB. It writes a private one-shot diagnostic image after a debug intent. No phone-camera images, personal reference footage, SDK files or device logs are bundled in the repository or APK assets.
+`app/src/debug` contains an Android Canvas / GPU comparison activity. The activity requires Android's `DUMP` permission so developers can launch it through the ADB shell. The regular monitoring interface provides the USB live-view diagnostics and the camera-free demo.
 
 ## GitHub Actions
 

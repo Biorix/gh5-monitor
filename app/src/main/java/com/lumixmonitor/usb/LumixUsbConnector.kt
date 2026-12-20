@@ -88,30 +88,30 @@ class LumixUsbConnector(private val context: Context) {
      */
     fun open(device: UsbDevice): PtpUsbTransport {
         val usbInterface = device.findPtpInterface()
-            ?: throw PtpException("у устройства нет PTP-интерфейса")
+            ?: throw PtpException("Device has no PTP interface")
 
         PtpLog.add(
-            "USB: конфигураций=${device.configurationCount}, " +
-                "интерфейс=${usbInterface.id}, alt=${usbInterface.alternateSetting}",
+            "USB: configurations=${device.configurationCount}, " +
+                "interface=${usbInterface.id}, alt=${usbInterface.alternateSetting}",
         )
 
         val connection = usbManager.openDevice(device)
-            ?: throw PtpException("не удалось открыть устройство (нет разрешения?)")
-        PtpLog.add("USB: устройство открыто")
+            ?: throw PtpException("Could not open USB device. Check access permission.")
+        PtpLog.add("USB: device opened")
 
         // Интерфейс мог остаться занятым от предыдущей неудачной попытки.
         try {
             connection.releaseInterface(usbInterface)
         } catch (t: Throwable) {
-            Log.d(TAG, "releaseInterface перед захватом: ${t.message}")
+            Log.d(TAG, "releaseInterface before claim: ${t.message}")
         }
 
         if (!connection.claimInterface(usbInterface, true)) {
             connection.close()
-            PtpLog.add("USB: занять PTP-интерфейс НЕ удалось")
-            throw PtpException("не удалось занять PTP-интерфейс")
+            PtpLog.add("USB: failed to claim PTP interface")
+            throw PtpException("Could not claim PTP interface")
         }
-        PtpLog.add("USB: PTP-интерфейс занят")
+        PtpLog.add("USB: PTP interface claimed")
 
         val endpointIn = usbInterface.findBulkEndpoint(UsbConstants.USB_DIR_IN)
         val endpointOut = usbInterface.findBulkEndpoint(UsbConstants.USB_DIR_OUT)
@@ -120,10 +120,10 @@ class LumixUsbConnector(private val context: Context) {
         if (endpointIn == null || endpointOut == null) {
             connection.releaseInterface(usbInterface)
             connection.close()
-            throw PtpException("не найдены bulk-эндпоинты PTP")
+            throw PtpException("PTP bulk endpoints not found")
         }
 
-        Log.i(TAG, "открыто устройство ${device.deviceName} " +
+        Log.i(TAG, "Opened device ${device.deviceName} " +
             "(VID=0x%04X PID=0x%04X)".format(device.vendorId, device.productId))
 
         val transport = PtpUsbTransport(
@@ -150,7 +150,7 @@ class LumixUsbConnector(private val context: Context) {
         try {
             context.unregisterReceiver(receiver)
         } catch (t: Throwable) {
-            Log.w(TAG, "не удалось снять приёмник разрешения", t)
+            Log.w(TAG, "Could not unregister USB permission receiver", t)
         }
         permissionReceiver = null
     }
@@ -162,7 +162,7 @@ class LumixUsbConnector(private val context: Context) {
 }
 
 /** Ищет интерфейс PTP: класс Still Image, подкласс PTP, протокол PTP. */
-internal fun UsbDevice.findPtpInterface(): UsbInterface? {
+internal fun UsbDevice.findStandardPtpInterface(): UsbInterface? {
     for (i in 0 until interfaceCount) {
         val candidate = getInterface(i)
         if (candidate.interfaceClass == PtpUsbTransport.USB_CLASS_STILL_IMAGE &&
@@ -172,6 +172,11 @@ internal fun UsbDevice.findPtpInterface(): UsbInterface? {
             return candidate
         }
     }
+    return null
+}
+
+internal fun UsbDevice.findPtpInterface(): UsbInterface? {
+    findStandardPtpInterface()?.let { return it }
     // Резерв: некоторые камеры объявляют PTP нестандартно, но bulk-эндпоинты есть.
     for (i in 0 until interfaceCount) {
         val candidate = getInterface(i)

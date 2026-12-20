@@ -12,7 +12,7 @@ Connect your GH5 to an Android phone with a USB data cable, select **PC(Tether)*
 
 Created and tested by **[s1lax](https://github.com/s1lax)**, developed with **GPT / OpenAI Codex**. This is a GH5-focused fork of [Lumix Monitor by velkilllmer](https://github.com/velkilllmer/lumix-USB-tether-monitor-android), with the original attribution and MIT license preserved.
 
-> **Experimental, first public preview: 0.5.3-gh5.** The app has been tested with one GH5 and one phone, not a broad compatibility matrix. The current in-app labels are Russian; this repository's documentation is in English. Contributions for English UI localization are welcome.
+> **Experimental, first public preview: 0.5.3-gh5.** The app has been tested with one GH5 and one phone, not a broad compatibility matrix. Build from source for the English interface. The published 0.5.3 APK uses Russian labels.
 
 ## What it can do
 
@@ -37,11 +37,11 @@ Feature availability depends on camera state, lens, firmware and the values repo
 1. Download `GH5-Monitor-0.5.3.apk` from [Releases](https://github.com/s1lax/gh5-monitor/releases/tag/v0.5.3) and install it on Android.
 2. Connect the GH5 using a USB data cable / OTG connection. Enable OTG on your phone if required.
 3. Choose **PC(Tether)** on the GH5 and allow Android USB access.
-4. Open **GH5 Monitor**. If necessary, press **Подключить** (Connect).
+4. Open **GH5 Monitor**. If necessary, press **Connect** (**Подключить** in the published 0.5.3 APK).
 
 The published APK is an **experimental debug-signed build**, the same tested 0.5.3 build used during development. Its SHA-256 is in the release's `SHA256SUMS.txt`. Independently built APKs normally use a different debug key and may not install over it. No private signing key is included in this repository.
 
-The debug build contains optional phone-camera diagnostic helpers and declares Android's CAMERA permission. They are not required for GH5 USB monitoring. The main manifest does not request Internet permission; the app has no built-in cloud upload or analytics. See [privacy and diagnostics](docs/PRIVACY.md).
+The published 0.5.3 APK requests Android's CAMERA permission for its phone-camera diagnostic helper. Builds from this source use only the USB camera. See [privacy and diagnostics](docs/PRIVACY.md).
 
 ## Compatibility
 
@@ -90,7 +90,7 @@ The code keeps camera transactions serialized and limits pending frame work to a
 
 ## Contribute
 
-Bug reports, compatibility results and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Useful next steps include broader camera testing, English UI localization, physical-camera focus-area readback, and the unresolved photo/video brightness comparison.
+Bug reports, compatibility results and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Useful next steps include broader camera testing, physical-camera focus-area readback, and the unresolved photo/video brightness comparison.
 
 Please remove camera serial numbers, private network addresses and personal images before posting diagnostics. Do not upload the separately downloaded Panasonic SDK or its documentation.
 

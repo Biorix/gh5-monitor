@@ -44,14 +44,14 @@ class LumixCamera(private val transport: PtpUsbTransport) {
         transport.eventListener = { container ->
             when (container.code) {
                 LumixEvent.DEVICE_PROP_CHANGED -> {
-                    Log.d("LumixCamera", "свойство: 0x%08X".format(container.firstParameter()))
+                    Log.d("LumixCamera", "Property: 0x%08X".format(container.firstParameter()))
                     onDevicePropChanged?.invoke(container.firstParameter())
                 }
                 LumixEvent.OBJECT_ADDED -> {
-                    PtpLog.add("новый файл: ${container.firstParameter()}")
+                    PtpLog.add("New file: ${container.firstParameter()}")
                     onObjectAdded?.invoke(container.firstParameter())
                 }
-                else -> if (container.code != 0xC107) PtpLog.add("событие 0x%04X".format(container.code))
+                else -> if (container.code != 0xC107) PtpLog.add("Event 0x%04X".format(container.code))
             }
         }
 
@@ -101,7 +101,7 @@ class LumixCamera(private val transport: PtpUsbTransport) {
                 )
                 PtpLog.add(
                     "$label -> ${PtpResponseCode.name(response.resCode)} " +
-                        "(попытка $attempt из $OPEN_SESSION_ATTEMPTS)",
+                        "(attempt $attempt of $OPEN_SESSION_ATTEMPTS)",
                 )
                 if (response.resCode != PtpResponseCode.OK &&
                     response.resCode != PtpResponseCode.SESSION_ALREADY_OPEN
@@ -112,8 +112,8 @@ class LumixCamera(private val transport: PtpUsbTransport) {
             } catch (t: Throwable) {
                 lastError = t
                 PtpLog.add(
-                    "$label: попытка $attempt из $OPEN_SESSION_ATTEMPTS " +
-                        "не удалась — ${t.message}",
+                    "$label: attempt $attempt of $OPEN_SESSION_ATTEMPTS " +
+                        "failed: ${t.message}",
                 )
                 if (attempt < OPEN_SESSION_ATTEMPTS) {
                     try {
@@ -127,7 +127,7 @@ class LumixCamera(private val transport: PtpUsbTransport) {
         }
 
         throw PtpException(
-            "$label: камера не ответила после $OPEN_SESSION_ATTEMPTS попыток",
+            "$label: camera did not respond after $OPEN_SESSION_ATTEMPTS attempts",
             lastError,
         )
     }
@@ -146,14 +146,14 @@ class LumixCamera(private val transport: PtpUsbTransport) {
             deviceInfo = info
             if (info != null) {
                 PtpLog.add(
-                    "камера: ${info.displayName}, прошивка ${info.deviceVersion}, " +
-                        "операций ${info.operationsSupported.size}",
+                    "Camera: ${info.displayName}, firmware ${info.deviceVersion}, " +
+                        "operations ${info.operationsSupported.size}",
                 )
             } else {
-                PtpLog.add("GetDeviceInfo получен, но не разобран (${response.data.size} байт)")
+                PtpLog.add("Could not parse GetDeviceInfo response (${response.data.size} bytes)")
             }
         } catch (t: Throwable) {
-            PtpLog.add("GetDeviceInfo не удался: ${t.message}")
+            PtpLog.add("GetDeviceInfo failed: ${t.message}")
         }
     }
 
@@ -175,7 +175,7 @@ class LumixCamera(private val transport: PtpUsbTransport) {
             )
             PtpLog.add("Standard CloseSession -> ${PtpResponseCode.name(standard.resCode)}")
         } catch (t: Throwable) {
-            PtpLog.add("CloseSession не удался: ${t.message}")
+            PtpLog.add("CloseSession failed: ${t.message}")
         } finally {
             sessionOpen = false
         }
@@ -189,7 +189,7 @@ class LumixCamera(private val transport: PtpUsbTransport) {
             opcode = LumixOp.LIVEVIEW,
             parameters = intArrayOf(LumixParam.LIVEVIEW_START),
         )
-        requireOk(response.resCode, "включение liveview")
+        requireOk(response.resCode, "Starting live view")
     }
 
     fun stopLiveview(): Boolean {
@@ -205,7 +205,7 @@ class LumixCamera(private val transport: PtpUsbTransport) {
             PtpLog.add("StopLiveview -> ${PtpResponseCode.name(response.resCode)}")
             response.resCode == PtpResponseCode.OK
         } catch (t: Throwable) {
-            PtpLog.add("выключение liveview: ${t.message}")
+            PtpLog.add("Could not stop live view: ${t.message}")
             false
         }
     }
@@ -239,7 +239,7 @@ class LumixCamera(private val transport: PtpUsbTransport) {
             parameters = intArrayOf(LumixParam.LIVEVIEW_RECOM_IMG),
             maxBytes = SETTINGS_MAX_BYTES,
         )
-        requireOk(response.resCode, "GetLiveviewSettings (список режимов)")
+        requireOk(response.resCode, "GetLiveviewSettings (supported modes)")
         val payload = response.data
         if (payload.size < 12) return emptyList()
 
@@ -259,7 +259,7 @@ class LumixCamera(private val transport: PtpUsbTransport) {
             result.add(LiveviewSetting(width, height, frameSize, fps))
         }
         PtpLog.add(
-            "режимы liveview: " + result.joinToString {
+            "Live view modes: " + result.joinToString {
                 "${it.width}x${it.height}@${it.fps}fps fs=${it.frameSize}"
             },
         )
@@ -273,7 +273,7 @@ class LumixCamera(private val transport: PtpUsbTransport) {
             parameters = intArrayOf(LumixParam.LIVEVIEW_TRANS_IMG),
             maxBytes = SETTINGS_MAX_BYTES,
         )
-        requireOk(response.resCode, "GetLiveviewSettings (текущий режим)")
+        requireOk(response.resCode, "GetLiveviewSettings (current mode)")
         val payload = response.data
         if (payload.size < 16) return null
 
@@ -358,7 +358,7 @@ class LumixCamera(private val transport: PtpUsbTransport) {
             1 -> payload.put(value.toByte())
             2 -> payload.putShort(value.toShort())
             4 -> payload.putInt(value)
-            else -> throw IllegalArgumentException("неподдерживаемый размер значения: $valueSize")
+            else -> throw IllegalArgumentException("Unsupported value size: $valueSize")
         }
 
         val response = transport.sendData(

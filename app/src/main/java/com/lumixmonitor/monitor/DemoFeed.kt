@@ -1,7 +1,6 @@
 package com.lumixmonitor.monitor
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -11,7 +10,7 @@ import android.os.SystemClock
 import kotlin.math.sin
 
 /** Local test signal. It never sends commands to a USB device. */
-class DemoFeed(private val sourceImage:ByteArray?=null, private val onFrame: (Bitmap, Float, Float, Float) -> Unit) {
+class DemoFeed(private val onFrame: (Bitmap, Float, Float, Float) -> Unit) {
     @Volatile private var running = true
     @Volatile var active = true
     private val thread = Thread({
@@ -24,9 +23,7 @@ class DemoFeed(private val sourceImage:ByteArray?=null, private val onFrame: (Bi
             if(!active){try{Thread.sleep(100)}catch(_:InterruptedException){break};continue}
             val tick = SystemClock.elapsedRealtime()
             val t = (tick-started)/1000f
-            val bitmap = if(sourceImage!=null)BitmapFactory.decodeByteArray(sourceImage,0,sourceImage.size) ?: break
-                else Bitmap.createBitmap(1280,720,Bitmap.Config.ARGB_8888)
-            if(sourceImage==null){
+            val bitmap = Bitmap.createBitmap(1280,720,Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
             paint.shader = LinearGradient(0f,0f,1280f,720f,
                 intArrayOf(Color.rgb(22,34,47),Color.rgb(125,152,151),Color.rgb(242,224,174)),null,Shader.TileMode.CLAMP)
@@ -49,12 +46,11 @@ class DemoFeed(private val sourceImage:ByteArray?=null, private val onFrame: (Bi
             val colors=intArrayOf(Color.WHITE,Color.YELLOW,Color.CYAN,Color.GREEN,Color.MAGENTA,Color.RED,Color.BLUE,Color.BLACK)
             for(i in colors.indices){paint.color=colors[i];canvas.drawRect(i*160f,658f,(i+1)*160f,720f,paint)}
             paint.color=Color.WHITE; paint.textSize=26f
-            canvas.drawText("DEMO / 1280 x 720 / USB НЕ ИСПОЛЬЗУЕТСЯ",36f,110f,paint)
+            canvas.drawText("DEMO / 1280 x 720 / USB INACTIVE",36f,110f,paint)
             paint.textSize=24f
-            canvas.drawText("Контраст / градации / движение",370f,280f,paint)
+            canvas.drawText("Contrast / gradation / motion",370f,280f,paint)
             paint.color=Color.rgb(145,185,171)
             canvas.drawRect(380f,325f,820f,328f,paint)
-            }
             count++
             if(tick-windowStart>=1000){fps=count*1000f/(tick-windowStart);count=0;windowStart=tick}
             if (running) onFrame(bitmap,sin(t*0.4f)*4f,sin(t*0.25f)*2f,fps)

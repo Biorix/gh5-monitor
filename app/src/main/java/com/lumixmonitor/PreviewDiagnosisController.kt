@@ -54,8 +54,8 @@ class PreviewDiagnosisController(
         require(slot in listOf("photo","video"))
         if(busy)return
         val cam=camera()
-        if(cam==null || !valid()){message="Нужна живая USB-картинка GH5";return}
-        busy=true;message="Читаю настройки GH5, затем сохраняю следующий USB-кадр…"
+        if(cam==null || !valid()){message="A live GH5 USB preview is required";return}
+        busy=true;message="Reading GH5 settings, then saving the next USB frame…"
         val request=epoch.incrementAndGet()
         io.execute{
             try{
@@ -76,20 +76,20 @@ class PreviewDiagnosisController(
                 val metadata=JSONObject().put("schema",1).put("userStage",slot).put("createdAtMs",System.currentTimeMillis())
                     .put("readStartElapsedMs",readStart).put("readFinishedElapsedMs",SystemClock.elapsedRealtime())
                     .put("cameraMode",mode ?: JSONObject.NULL).put("photoStyle",profile ?: JSONObject.NULL)
-                    .put("cameraModeText",mode?.let{LumixTables.nameOf(LumixTables.exposureMode,it)} ?: "Не получен")
-                    .put("photoStyleText",profile?.let{LumixTables.nameOf(LumixTables.photoStyle,it)} ?: "Не получен")
+                    .put("cameraModeText",mode?.let{LumixTables.nameOf(LumixTables.exposureMode,it)} ?: "Unavailable")
+                    .put("photoStyleText",profile?.let{LumixTables.nameOf(LumixTables.photoStyle,it)} ?: "Unavailable")
                     .put("stageMismatch",if(mode==null || mode in 8..10)JSONObject.NULL else (slot=="video")!=(mode==5))
                     .put("currentValues",decoded).put("readPackets",records).put("app",appState)
                     .put("limits","JPEG code values, not RAW exposure or calibrated IRE. LCD brightness, camera LUT/HLG assist and video luminance range are not inferred from pixel statistics. Reads precede the captured frame; keep the camera mode and scene still.")
                 main.post{
                     if(epoch.get()!=request)return@post
-                    if(camera()!==cam || !valid()){busy=false;message="Соединение изменилось — повторите снимок";return@post}
+                    if(camera()!==cam || !valid()){busy=false;message="Connection changed. Take the sample again.";return@post}
                     pending.set(Pending(request,slot,cam,metadata))
                     main.postDelayed({
-                        if(pending.get()?.epoch==request){pending.set(null);busy=false;message="Новый USB-кадр не получен. Вернитесь к живому просмотру."}
+                        if(pending.get()?.epoch==request){pending.set(null);busy=false;message="No new USB frame received. Return to live view."}
                     },5000)
                 }
-            }catch(t:Throwable){main.post{if(epoch.get()==request){busy=false;message="Диагностика: ${t.message}"}}}
+            }catch(t:Throwable){main.post{if(epoch.get()==request){busy=false;message="Diagnostics: ${t.message}"}}}
         }
     }
     /** Called only with newly delivered live frames; held/display frames are never used. */
@@ -109,8 +109,8 @@ class PreviewDiagnosisController(
                     .put("jpegStatistics",JSONObject().put("min",stats.min).put("median",stats.median).put("max",stats.max).put("mean",stats.mean)
                         .put("sampling","Bilinear resize to 160x120 of the entire decoded JPEG, including any source borders; extrema refer to sampled pixels, not full-resolution clipping.")
                         .put("samples",stats.samples).put("atOrBelow16",stats.atOrBelow16).put("atOrAbove235",stats.atOrAbove235))
-                val summary="${report.getString("cameraModeText")} · ${report.getString("photoStyleText")}\n${bitmap.width}×${bitmap.height} · выборка JPEG: min ${stats.min}, median ${stats.median}, max ${stats.max}"+
-                    if(report.optBoolean("stageMismatch",false))"\nВнимание: выбранный этап не совпадает с режимом GH5" else ""
+                val summary="${report.getString("cameraModeText")} · ${report.getString("photoStyleText")}\n${bitmap.width}×${bitmap.height} · JPEG sample: min ${stats.min}, median ${stats.median}, max ${stats.max}"+
+                    if(report.optBoolean("stageMismatch",false))"\nWarning: the selected sample does not match the GH5 mode" else ""
                 report.put("summary",summary)
                 File(directory,"source.jpg").writeBytes(jpeg)
                 File(directory,"decoded.png").outputStream().use{check(bitmap.compress(Bitmap.CompressFormat.PNG,100,it))}
@@ -118,15 +118,15 @@ class PreviewDiagnosisController(
                 if(epoch.get()!=request.epoch)return@execute
                 File(root,"${request.slot}-latest.txt").writeText(directory.name)
                 val saved=load(directory)
-                main.post{if(epoch.get()==request.epoch){captures=captures+(request.slot to saved);busy=false;message="Этап сохранён. Живой поток продолжается."}}
+                main.post{if(epoch.get()==request.epoch){captures=captures+(request.slot to saved);busy=false;message="Sample saved. Live view continues."}}
                 PtpLog.add("PREVIEW DIAG ${request.slot}: $summary")
-            }catch(t:Throwable){main.post{if(epoch.get()==request.epoch){busy=false;message="Сохранение диагностики: ${t.message}"}}}
+            }catch(t:Throwable){main.post{if(epoch.get()==request.epoch){busy=false;message="Could not save diagnostics: ${t.message}"}}}
         }
     }
     fun cancel(){epoch.incrementAndGet();pending.set(null);busy=false}
     fun export(){
         if(busy || captures.isEmpty())return
-        if(Build.VERSION.SDK_INT<29){message="Экспорт доступен с Android 10";return}
+        if(Build.VERSION.SDK_INT<29){message="Export requires Android 10 or later";return}
         val selected=captures.toMap();busy=true
         files.execute{
             var destination:android.net.Uri?=null
@@ -135,7 +135,7 @@ class PreviewDiagnosisController(
                 destination=app.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,ContentValues().apply{
                     put(MediaStore.MediaColumns.DISPLAY_NAME,name);put(MediaStore.MediaColumns.MIME_TYPE,"application/zip")
                     put(MediaStore.MediaColumns.RELATIVE_PATH,"Download/GH5 Diagnostics");put(MediaStore.MediaColumns.IS_PENDING,1)
-                }) ?: error("Не удалось создать ZIP")
+                }) ?: error("Could not create ZIP")
                 app.contentResolver.openOutputStream(destination!!).use{output->
                     requireNotNull(output)
                     ZipOutputStream(output).use{zip->selected.forEach{(slot,capture)->
@@ -145,8 +145,8 @@ class PreviewDiagnosisController(
                     }}
                 }
                 app.contentResolver.update(destination!!,ContentValues().apply{put(MediaStore.MediaColumns.IS_PENDING,0)},null,null)
-                main.post{busy=false;message="ZIP сохранён: Download/GH5 Diagnostics/$name"}
-            }catch(t:Throwable){destination?.let{runCatching{app.contentResolver.delete(it,null,null)}};main.post{busy=false;message="Экспорт: ${t.message}"}}
+                main.post{busy=false;message="ZIP saved: Download/GH5 Diagnostics/$name"}
+            }catch(t:Throwable){destination?.let{runCatching{app.contentResolver.delete(it,null,null)}};main.post{busy=false;message="Export: ${t.message}"}}
         }
     }
 }

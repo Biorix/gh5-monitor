@@ -88,7 +88,7 @@ private class PtpReader(private val data: ByteArray) {
 
     private fun requireBytes(count: Int) {
         if (count < 0 || position + count > data.size) {
-            throw IllegalStateException("данные закончились на позиции $position")
+            throw IllegalStateException("Data ended at position $position")
         }
     }
 

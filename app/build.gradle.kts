@@ -64,7 +64,5 @@ dependencies {
     // material-icons-extended намеренно не подключён: он добавляет десятки
     // мегабайт кода, а иконки в интерфейсе не используются.
 
-    debugImplementation("androidx.compose.ui:ui-tooling")
-
     testImplementation("junit:junit:4.13.2")
 }

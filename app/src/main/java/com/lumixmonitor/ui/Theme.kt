@@ -6,8 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 /**
- * Тёмная тема: приложение используется как монитор, светлый интерфейс
- * мешал бы оценивать экспозицию кадра.
+ * A dark theme helps the operator judge exposure in the camera preview.
  */
 private val MonitorColors = darkColorScheme(
     primary = Color(0xFF7FD1FF),
