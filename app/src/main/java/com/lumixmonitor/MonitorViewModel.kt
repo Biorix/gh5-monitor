@@ -382,6 +382,11 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun reconnectWithCameraPreviewQuality() {
+        preferences.edit().remove(LIVEVIEW_MODE_PREFERENCE).apply()
+        reconnect()
+    }
+
     private fun isCurrent(token: Long) = !disposed && wantConnection && generation.get() == token
 
     /** Never reuse a stale UsbDevice after the camera re-enumerates. */
@@ -429,7 +434,12 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
     private fun checkConnectionHealth() {
         if (disposed || !wantConnection) return
         val device = findCurrentDevice()
+        val wasWaitingForUsbChange = recovery.requiresUsbChange
         recovery.observeDevice(device?.deviceName)
+        if (wasWaitingForUsbChange && !recovery.requiresUsbChange) {
+            val observation = device?.deviceName ?: "camera absent from Android's USB device list"
+            PtpLog.add("USB device change: $observation")
+        }
         if (permissionPending) {
             if (device == null) {
                 generation.incrementAndGet()
@@ -545,8 +555,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             recovery.opened(SystemClock.elapsedRealtime())
             startLiveviewLoop(newCamera)
 
-            // Качество всегда на максимум: по умолчанию камера отдаёт младший режим.
-            applyBestLiveviewMode(newCamera, modes)
+            restoreLiveviewMode(newCamera, modes)
 
             if (activeLiveviewMode == null) {
                 activeLiveviewMode = try {
@@ -554,6 +563,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                 } catch (t: Throwable) {
                     null
                 }
+                PtpLog.add("Camera's startup USB preview mode: ${activeLiveviewMode?.label ?: "unavailable"}")
             }
 
             if (!isCurrent(token)) throw CancellationException("Connection canceled")
@@ -794,7 +804,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                 activeLiveviewMode = actual ?: setting
                 if (applied) {
                     val selected = actual ?: setting
-                    preferences.edit().putString("liveview_mode",
+                    preferences.edit().putString(LIVEVIEW_MODE_PREFERENCE,
                         "${selected.width},${selected.height},${selected.frameSize},${selected.fps}").apply()
                 }
                 statusText = when {
@@ -936,20 +946,14 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    /**
-     * Ставит самый крупный режим живью и проверяет, что камера его приняла.
-     *
-     * Камера подтверждает запись сразу, но применяет не мгновенно, а до запуска
-     * передачи и вовсе сбрасывает режим на младший. Поэтому значение читается
-     * обратно, и при неудаче попытка повторяется.
-     */
-    private fun applyBestLiveviewMode(cam: LumixCamera, modes: List<LiveviewSetting>) {
-        val saved = preferences.getString("liveview_mode", null)
-        val best = modes.firstOrNull { "${it.width},${it.height},${it.frameSize},${it.fps}" == saved }
-            ?: modes.maxByOrNull { it.pixels } ?: return
+    /** Keep the camera's startup mode unless the user saved a supported quality. */
+    private fun restoreLiveviewMode(cam: LumixCamera, modes: List<LiveviewSetting>) {
+        val saved = preferences.getString(LIVEVIEW_MODE_PREFERENCE, null) ?: return
+        val selected = modes.firstOrNull { "${it.width},${it.height},${it.frameSize},${it.fps}" == saved }
+            ?: return
 
         repeat(LIVEVIEW_MODE_ATTEMPTS) { attempt ->
-            cam.setLiveviewSetting(best)
+            cam.setLiveviewSetting(selected)
             val actual = try {
                 cam.getCurrentLiveviewSetting()
             } catch (t: Throwable) {
@@ -957,7 +961,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                 null
             }
 
-            if (actual != null && actual.pixels >= best.pixels) {
+            if (actual != null && actual.pixels >= selected.pixels) {
                 activeLiveviewMode = actual
                 lastFrameSize = null
                 PtpLog.add("Live view mode: ${actual.label}")
@@ -972,7 +976,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         }
 
         // Подтвердить не вышло — оставляем запрошенный, строка «кадр» покажет правду.
-        activeLiveviewMode = best
+        activeLiveviewMode = selected
         lastFrameSize = null
     }
 
@@ -1523,9 +1527,10 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
     companion object {
         private const val TAG = "MonitorViewModel"
         private const val USB_REPLUG_HINT = "USB transfer interrupted. Disconnect the GH5 cable and reconnect in PC(Tether) mode."
+        private const val LIVEVIEW_MODE_PREFERENCE = "liveview_mode"
 
 
-        /** Сколько раз пробовать поставить максимальный режим живью. */
+        /** Read back the saved quality after giving the camera time to apply it. */
         private const val LIVEVIEW_MODE_ATTEMPTS = 3
 
         /** Пауза между попытками: камера применяет режим не мгновенно. */

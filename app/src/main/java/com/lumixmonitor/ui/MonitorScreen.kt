@@ -195,6 +195,12 @@ private fun ConnectScreen(viewModel: MonitorViewModel) {
             }
         }
 
+        if (state is ConnectionState.Failed) {
+            TextButton(onClick = { viewModel.reconnectWithCameraPreviewQuality() }) {
+                Text("Reconnect with camera preview quality")
+            }
+        }
+
         if (showDiagnostics) {
             DiagnosticsDialog(viewModel, onDismiss = { showDiagnostics = false })
         }

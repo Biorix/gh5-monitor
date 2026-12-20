@@ -8,6 +8,8 @@ Use a data-capable USB cable and a USB Host / OTG-capable phone. Enable OTG if y
 
 If the camera is busy or the stream stops, give recovery a moment. Use **Menu → Connection → Reconnect GH5** if needed. If the USB session remains stuck, disconnect the cable and reconnect in PC(Tether). Avoid switching to another app while monitoring; background continuity is not guaranteed.
 
+GH5 Monitor starts with the camera's USB preview quality. An explicit choice under **Menu → Connection → USB preview quality** is saved for the next session. If a saved quality keeps interrupting the connection, use **Reconnect with camera preview quality** on the connection screen to clear that choice.
+
 ## Main screen
 
 The central circular control on the right in landscape, or at the bottom in portrait, is the shutter. The action follows the camera's operating mode: still capture or movie start. When recent camera telemetry confirms recording, the control changes to a red **Stop** button. It is not a phone screenshot button.
