@@ -10,7 +10,7 @@ Use JDK 17, Android SDK platform 34 and build-tools 34.0.0. The repository inclu
 
 Use `./gradlew.bat` in PowerShell. The exported debug APK is `app/build/distributions/gh5-monitor-<versionName>.apk`. It installs as **GH5 Monitor English**. A normal `assembleRelease` produces an unsigned release build unless you configure your own signing. Do not commit keystores or passwords.
 
-For each new APK version on `develop`, increment the last numeric component of `versionName` and increase Android's `versionCode` in `app/build.gradle.kts`. Start at `0.5.3.1-en`, then use `0.5.3.2-en`, `0.5.3.3-en`, and so on. Rebuilding an existing version keeps its version and filename.
+Use SemVer prerelease versions on `develop`. With `0.5.3` as the current public release, builds for the next patch start at `0.5.4-dev.1`, followed by `0.5.4-dev.2` and so on. The stable release is `0.5.4`. Increase Android's `versionCode` in `app/build.gradle.kts` for every new APK version. Rebuilding an existing version keeps its version and filename.
 
 ## Source map
 

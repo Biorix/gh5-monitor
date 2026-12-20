@@ -12,8 +12,8 @@ android {
         applicationId = "com.lumixmonitor.gh5"
         minSdk = 26
         targetSdk = 34
-        versionCode = 29
-        versionName = "0.5.3.1-en"
+        versionCode = 31
+        versionName = "0.5.4-dev.1"
     }
 
     buildTypes {
