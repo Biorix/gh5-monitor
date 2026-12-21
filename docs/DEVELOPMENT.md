@@ -44,7 +44,7 @@ Native MF Assist START must carry explicit coordinates. Do not restore the old F
 
 ## GitHub Actions
 
-The build workflow runs JVM unit tests and creates a debug APK. It does not communicate with a physical camera and cannot establish USB stability, exposure accuracy or end-to-end latency. Its artifacts use an ephemeral CI debug key and are not a replacement for the separately checked release APK.
+The build workflow runs JVM unit tests and exports the versioned debug APK. The GitHub artifact name appends the first seven characters of the built commit SHA to the APK filename without the extension. The workflow does not communicate with a physical camera and cannot establish USB stability, exposure accuracy or end-to-end latency. Its artifacts use an ephemeral CI debug key and are not a replacement for the separately checked release APK.
 
 ## Publication boundary
 
